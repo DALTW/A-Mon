@@ -98,7 +98,7 @@ namespace AMon
             Box(r,primary?(on?Color.Lerp(c,Color.white,hover?.3f:0):new Color(.31f,.25f,.25f)):hover?Color.Lerp(ink,c,.22f):dark,10);
             Box(r,Fade(c,on?(hover?1:.56f):.18f),10,1.5f);
             Label(x,y-1,w,h,t,size,primary&&on?ink:Fade(primary?ivory:c,on?1:.42f),true);
-            return on&&Click(r);
+            bool hit=on&&Click(r);if(hit&&app.stage)app.Cue("button_click");return hit;
         }
         void Bust(Texture2D tex,float x,float top,float height,float fullHeight,float drift=0){
             if(!tex)return;
@@ -356,6 +356,10 @@ namespace AMon
                 }
             }else Label(1080,798,440,68,"방장의 시작을 기다립니다",21,ivory,true);
         }
+        float Volume(float y,string name,float value){
+            Label(268,y,110,36,name,17,gold,true);Label(578,y,54,36,Mathf.RoundToInt(value*100).ToString(),17,ivory);
+            return GUI.HorizontalSlider(new Rect(388,y+10,185,30),value,0,1);
+        }
         void Help(){
             Box(new Rect(0,0,1600,900),Fade(Color.black,.78f));
             Panel(229,87,1142,725);
@@ -373,6 +377,12 @@ namespace AMon
                 "천사 우세     천사가 더 많으면 개인 카드 중 높은 카드부터 비교합니다.",
                 "악마 우세     악마가 더 많으면 악마가 없는 사람끼리 낮은 카드부터 비교합니다."};
             for(int i=0;i<rows.Length;i++)Text(new Rect(295,182+i*51,1010,49),rows[i],19,i<3?ivory:i==3?mint:fog,false,TextAnchor.MiddleLeft);
+            if(app.stage){
+                float effects=Volume(706,"효과음",app.soundVolume),music=Volume(752,"배경음악",app.musicVolume);
+                if(Mathf.Abs(effects-app.soundVolume)>.004f)app.SetVolume(effects);
+                if(Mathf.Abs(music-app.musicVolume)>.004f)app.SetMusic(music,true);
+                Text(new Rect(972,698,392,106),"배경음악   \"Deadly Roulette\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\ncreativecommons.org/licenses/by/4.0/   (Trimmed for looping)\n효과음   ElevenLabs (elevenlabs.io)",12,fog,false,TextAnchor.MiddleLeft);
+            }
             if(Button(646,722,308,57,"닫기",true,true,true))info=false;
         }
     }

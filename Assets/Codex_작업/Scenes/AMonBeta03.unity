@@ -3476,7 +3476,7 @@ MonoBehaviour:
   - {fileID: 1837163057}
   flames: {fileID: 1890359704}
   sun: {fileID: 2091753468}
-  tempo: 1.5
+  tempo: 1
   useIntro: 1
   useMapShow: 1
   sway: 0.022

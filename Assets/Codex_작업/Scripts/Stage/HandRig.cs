@@ -48,12 +48,12 @@ namespace AMon
             m.bindposes=bind;return m;
         }
         public void Hide(){if(body.activeSelf)body.SetActive(false);}
-        public void Pose(ArmTrack t,float frame,Vector3 shift=default){
+        public void Pose(ArmTrack t,float frame,Vector3 shift=default,Quaternion? turn=null,Vector3 pivot=default){
             float f=frame-t.start;
             if(f<0||f>t.count-1+.01f){Hide();return;}
             int a=Mathf.Clamp((int)f,0,t.count-1),b=Mathf.Min(a+1,t.count-1);f=Mathf.Clamp01(f-a);
             if(!body.activeSelf)body.SetActive(true);
-            for(int k=0;k<4;k++){var p=Pose3.Lerp(t.roots[a*4+k],t.roots[b*4+k],f);roots[k].SetPositionAndRotation(p.p+shift,p.q);}
+            for(int k=0;k<4;k++){var p=Pose3.Lerp(t.roots[a*4+k],t.roots[b*4+k],f);if(turn is Quaternion q){p.p=pivot+q*(p.p-pivot);p.q=q*p.q;}roots[k].SetPositionAndRotation(p.p+shift,p.q);}
             for(int k=0;k<MotionData.Fingers;k++)fingers[k].localRotation=Quaternion.Slerp(t.fingers[a*MotionData.Fingers+k],t.fingers[b*MotionData.Fingers+k],f);
             skin.SetBlendShapeWeight(0,Mathf.Lerp(t.crease[a],t.crease[b],f)*100);
         }

@@ -26,7 +26,7 @@ namespace AMon
         public void Push(State next){queue.Enqueue(next);}
         public void Pick(int index){choice=index;}
         public void Hurry(){if(Busy)hurry=true;}
-        float Step=>Mathf.Min(.05f,Time.unscaledDeltaTime)*tempo*(hurry?3.5f:1)*(queue.Count>5?4:queue.Count>2?1.8f:1);
+        float Step=>Mathf.Min(.05f,Time.unscaledDeltaTime)*tempo*(hurry?2.5f:1)*(queue.Count>7?3:queue.Count>4?1.5f:1);
         static float Ease(float a,float b,float t){t=Mathf.Clamp01((t-a)/(b-a));return t*t*(3-2*t);}
 
         IEnumerator Run(){
@@ -60,7 +60,7 @@ namespace AMon
         }
         void Sync(State s){
             pot=s.pot;
-            for(int p=0;p<4;p++){var q=s.players[Real(p)];bank[p]=q.chips;bet[p]=q.bet;folded[p]=q.folded;}
+            for(int p=0;p<4;p++){var q=s.players[Real(p)];bank[p]=q.chips;bet[p]=0;folded[p]=q.folded;}
         }
         void Faces(State s){
             for(int p=0;p<4;p++){
@@ -71,6 +71,7 @@ namespace AMon
         }
         IEnumerator Wait(float seconds){for(float t=0;t<seconds;t+=Step)yield return null;}
         IEnumerator Play(string name,float from=0,float to=99,Action<float> each=null,int limit=999){
+            hurry=false;             // a click only speeds up the shot on screen
             var c=data[name];to=Mathf.Min(to,c.Length);
             for(float t=from;t<to;t+=Step){Sample(c,t,true,limit);each?.Invoke(t);yield return null;}
             Sample(c,to,true,limit);each?.Invoke(to);
@@ -78,16 +79,18 @@ namespace AMon
         void HideArms(){foreach(var a in arms)a.Hide();}
         void Layout(bool near){close=near;HideArms();hideBank=-1;hidePot=false;Arrange();}
         IEnumerator Banner(string title,string line,float seconds,Card2D kind=Card2D.Banner,int art=0,string quote=""){
+            if(kind==Card2D.Cutin&&art<2)app.Cue("character_cutin");
             overlay=new Overlay{kind=kind,title=title,line=line,quote=quote,art=art,start=Time.unscaledTime,length=seconds/tempo};
             float end=Time.unscaledTime+overlay.length;
-            while(Time.unscaledTime<end&&!hurry)yield return null;
+            hurry=false;while(Time.unscaledTime<end&&!hurry)yield return null;
+            hurry=false;
             overlay=default;
         }
         // ------------------------------------------------------------ cards before betting
         IEnumerator NewRound(State a,State b){
             fan=0;choice=picked=hover=-1;dealt=false;held=shownBoard=0;theme=0;caption="";idleClip="";
             for(int p=0;p<4;p++){folded[p]=openUp[p]=secretUp[p]=tossed[p]=false;bet[p]=0;older[p]=0;landed[p].Clear();bank[p]=b.players[Real(p)].chips+b.ante;}
-            pot=0;swept=finale=false;showHands=null;SetMap(0,-1,default);Faces(b);
+            pot=0;mucking=swept=finale=false;showHands=null;SetMap(0,-1,default);Faces(b);
             for(int p=0;p<4;p++)for(int side=0;side<2;side++)arms[p,side].material.SetColor("_Sleeve",sleeves[b.players[Real(p)].avatar]);
             app.Present(b);Layout(false);
             if((a==null||a.over)&&useIntro){
@@ -101,25 +104,27 @@ namespace AMon
             bool rang=false;
             for(int p=0;p<4;p++){int extra=Visual(bank[p])-18;for(int i=1;i<4&&extra>0;i++,extra-=18)Stack(SeatPoint(p,Piles[i]+new Vector2(0,1.5f)),Mathf.Min(18,extra),1,p*7+i);}
             staticChips=usedChips;
-            yield return Play("ante",.12f,99,t=>{if(!rang&&t>.75f){rang=true;app.Ring(true);pot=b.pot;}});
-            hidePot=false;pot=b.pot;
+            yield return Play("ante",.12f,99,t=>{if(!rang&&t>.75f){rang=true;TossSound();pot=b.pot;}});
+            var paid=new List<Pose3>();for(int p=0;p<4;p++)paid.Add(data["ante"].Chip(p*18,data["ante"].frames-1));
+            hidePot=false;yield return Gather(paid,Mathf.Max(0,b.pot-4*b.ante),b.pot);
             Layout(false);caption="한 분에게 세 장씩 나눠 드립니다.";
             int done=-1;
-            yield return Play("deal",0,99,t=>{int n=Mathf.FloorToInt((t-.70f)/.34f);if(n>done&&n<12){done=n;app.Ring(false);}});
+            yield return Play("deal",0,99,t=>{int n=Mathf.FloorToInt((t-.70f)/.34f);if(n>done&&n<12){done=n;app.Cue("card_deal",.05f);}});
             caption="";held=3;Layout(false);
         }
         // Fan slots from left to right inside the hold clips.
         static readonly string[] Slot3={"h01","h00","x0"},Slot2={"h01","h00"};
-        void Fan(int count,float time,bool camera=true){
+        // Cards keep their place in the hand while choosing. Only the confirmed card moves to the free hand.
+        void Fan(int count,float time,bool leaving=false){
             var c=data[count==3?"hold3":"hold2"];var ids=count==3?Slot3:Slot2;float f=time*MotionData.Rate;
-            Sample(c,time,camera,0,null);
-            int front=picked>=0?picked:-1;
+            Sample(c,time,true,0,null);
+            int front=leaving?picked:-1;
             for(int k=0;k<count;k++){
                 int target=front<0?k:k==front?count-1:k>front?k-1:k;
                 slide[k]=Mathf.MoveTowards(slide[k],target,Time.unscaledDeltaTime*7);
                 int i=Mathf.Clamp((int)slide[k],0,count-1),j=Mathf.Min(i+1,count-1);
                 var pose=Pose3.Lerp(c.Card(ids[i]).At(f,bend,out _),c.Card(ids[j]).At(f,bend,out _),slide[k]-i);
-                float lift=k==picked?.13f:k==hover?.07f:0;
+                float lift=leaving?0:k==picked?.20f:k==hover?.08f:0;
                 rise[k]=Mathf.MoveTowards(rise[k],lift,Time.unscaledDeltaTime*1.4f);
                 pose.p+=pose.q*new Vector3(0,0,rise[k]);
                 var card=hole[0,FanCard(count,k)];card.Place(pose);
@@ -141,7 +146,7 @@ namespace AMon
         // Finish the held clip with the chosen card in the right-hand slot.
         IEnumerator Release(int count,string clip,float from){
             picked=choice;
-            for(float t=0;t<.18f;t+=Step){Fan(count,from);yield return null;}
+            for(float t=0;t<.45f;t+=Time.unscaledDeltaTime){Fan(count,from,true);yield return null;}
             var ids=count==3?Slot3:Slot2;var c=data[clip];int n=count;
             var map=new CardView[n];
             for(int k=0;k<n;k++){int slot=k==picked?n-1:k>picked?k-1:k;map[slot]=hole[0,FanCard(n,k)];map[slot].Edge(CardGold);map[slot].Focus(0);}
@@ -149,7 +154,7 @@ namespace AMon
             for(float t=from;t<c.Length;t+=Step){
                 Sample(c,t,true,0);
                 for(int i=0;i<n;i++)map[i].Place(c.Card(ids[i]).At(t*MotionData.Rate,bend,out bool bent),bent?bend:null);
-                if(!rang&&t>c.Length-1){rang=true;app.Ring(false);}
+                if(!rang&&t>c.Length-1){rang=true;app.Cue("card_deal",.05f);}
                 yield return null;
             }
             fan=0;picked=hover=-1;choice=-1;HideArms();
@@ -160,27 +165,98 @@ namespace AMon
         }
         IEnumerator Muck(State b){
             caption="모두 한 장씩 버립니다.";
-            fan=0;HideArms();Layout(false);
+            fan=0;HideArms();mucking=true;Layout(false);
             var c=data["muck"];bool rang=false;
             for(float t=0;t<c.Length;t+=Step){
                 Sample(c,t,true,0,tossed[0]&&t<1.05f?"x0":null);
-                if(!rang&&t>.6f){rang=true;app.Ring(false);}
+                if(!rang&&t>.6f){rang=true;app.Cue("card_deal",.05f);}
                 yield return null;
             }
             for(int p=0;p<4;p++)tossed[p]=true;
-            swept=true;
-            held=2;Faces(b);caption="";Layout(false);
+            yield return TuckIn(c);
+            swept=true;mucking=false;held=2;Faces(b);Layout(false);
+            yield return Shuffle();
+            caption="";Layout(false);
         }
+        // The dealer's hand draws the four discards into the middle of the deck.
+        IEnumerator TuckIn(Clip c){
+            var from=new Pose3[4];for(int p=0;p<4;p++){var t=hole[p,2].body.transform;from[p]=new Pose3(t.position,t.rotation);}
+            caption="버린 카드를 덱에 넣고 섞습니다.";bool rang=false;var start=view;
+            for(float t=0;t<1.15f;t+=Step){
+                foreach(var a in c.arms)if(a.seat==4)arms[4,a.left?1:0].Pose(a,Tuck,new Vector3(.12f,.05f,-.18f+.45f*Ease(.35f,.95f,t)));
+                for(int p=0;p<4;p++){
+                    float lift=Ease(0,.35f,t),slip=Ease(.35f+.05f*p,.95f+.05f*p,t);
+                    var level=new Vector3(DeckSpot.x,.07f+.05f*p,DeckSpot.z-.50f-.02f*p);
+                    var pose=new Pose3(Vector3.Lerp(Vector3.Lerp(from[p].p,level,lift),new Vector3(DeckSpot.x,level.y,DeckSpot.z),slip),Quaternion.Slerp(from[p].q,Yaw(DeckYaw)*Over,lift));
+                    hole[p,2].Place(pose);if(slip>=1)hole[p,2].Shown=false;
+                }
+                float near=Ease(0,.7f,t);var shot=start;shot.pos=Vector3.Lerp(start.pos,DeckSpot+new Vector3(.45f,4.6f,-3.4f),near);
+                shot.forward=Vector3.Slerp(start.forward,(DeckSpot+Vector3.right*.3f-shot.pos).normalized,near);Look(shot);
+                if(!rang){rang=true;app.Cue("card_return_to_deck");}
+                yield return null;
+            }
+            HideArms();
+        }
+        const float Tuck=45;
+        // A Hindu shuffle. The right glove pulls the deck out by its short end while the left hand keeps a few
+        // cards from the top. They fall into the palm, and the next ones land on them until the deck is used up.
+        IEnumerator Shuffle(){
+            hurry=false;
+            var c=data["deal"];var grip=c.Card("deck").At(0,bend,out _);
+            var swing=Yaw(ShuffleSwing);var rest=swing*grip.q;var up=rest*Vector3.down;var pull=rest*Vector3.forward;
+            const float all=.30f,slice=all/Drops,Pinch=128;
+            var held=c.Card("x3").At(Pinch,bend,out _);
+            var reach=rest*Quaternion.Euler(0,90,0);if(Vector3.Dot(reach*Vector3.left,pull)<0)reach=rest*Quaternion.Euler(0,-90,0);
+            var turn=reach*Quaternion.Inverse(held.q);var edge=reach*new Vector3(-.285f,.06f,0);
+            var shot=c.View(0);shot.pos=Vector3.Lerp(shot.pos,grip.p,.34f)+Vector3.up*.55f;shot.forward=(grip.p+Vector3.down*.30f-shot.pos).normalized;Look(shot);
+            var floor=grip.p-up*all;
+            void Slab(CardView top,Transform side,Vector3 at,Quaternion q,float h){
+                bool on=h>.004f;side.gameObject.SetActive(on);if(!on){top.Shown=false;return;}
+                side.SetPositionAndRotation(at-up*(h*.5f),q);side.localScale=new Vector3(CardView.Width-.02f,h-.003f,CardView.Height-.02f);top.Place(new Pose3(at,q));
+            }
+            for(int pass=0;pass<2;pass++){
+                float beat=pass==0?.46f:.36f,end=beat*(Drops-1)+.42f;int rung=-1;
+                for(float t=0;t<end;t+=Step){
+                    int n=Mathf.Min(Drops-1,(int)(t/beat));float x=Mathf.Clamp01((t-n*beat)/beat);bool last=n==Drops-1;
+                    // Out along the long side, up a little, and back over the pile.
+                    float away=last?Ease(0,1,x):Ease(.06f,.46f,x)*(1-Ease(.62f,1,x));
+                    var off=pull*(.98f*away)+Vector3.up*(last?.10f*away:.17f*Ease(.42f,.62f,x)*(1-Ease(.80f,1,x)));
+                    float catchUp=last?0:Mathf.Sin(Mathf.Clamp01(x/.5f)*Mathf.PI)*.035f;
+                    foreach(var a in c.arms)
+                        if(a.left)arms[4,1].Pose(a,0,Vector3.up*catchUp,swing,grip.p);
+                        else arms[4,0].Pose(a,Pinch,grip.p+off-held.p+edge,turn,held.p);
+                    for(int i=0;i<Drops;i++){
+                        // Packet i leaves the top of the deck during beat i and lies on the ones before it.
+                        bool free=i<n||i==n&&!last||last;
+                        if(!free){Slab(packets[i],packetBodies[i],default,rest,0);continue;}
+                        float fall=i<n||last?1:Ease(.40f,.60f,x),square=last?Ease(.35f,1,x):0;
+                        var low=floor+up*(slice*(i+1));var high=grip.p;
+                        float slip=.05f*Mathf.Sin(i*2.4f+pass)+.03f,skew=4*Mathf.Sin(i*1.9f+1+pass);
+                        float drag=i<n||last?1:Ease(.06f,.40f,x);
+                        var at=Vector3.Lerp(high,low,fall)+pull*(slip*drag*(1-square));
+                        Slab(packets[i],packetBodies[i],at,Quaternion.AngleAxis(skew*drag*(1-square),up)*rest,slice);
+                    }
+                    float left=last?0:all-slice*(n+1);
+                    Slab(deck,deckBody,grip.p-up*slice+off,rest,left);
+                    if(n>rung&&n%2==0&&(pass>0||n>=2)){rung=n;app.Cue("card_shuffle",.05f);}
+                    yield return null;
+                }
+            }
+            HideArms();
+        }
+        const float ShuffleSwing=60;
         IEnumerator Place2(State b){
             yield return Release(2,"hold2",Hold2);
             Faces(b);Layout(false);
         }
         IEnumerator RevealAll(State b){
             fan=0;Faces(b);Layout(false);caption="모두 골랐네요. 하나, 둘…";
-            bool rang=false;
-            yield return Play("reveal",0,99,t=>{if(!rang&&t>1.25f){rang=true;app.Ring(false);caption="";for(int p=0;p<4;p++)openUp[p]=true;}},0);
+            bool rang=false,heard=false;
+            yield return Play("reveal",0,99,t=>{if(!heard&&t>.25f){heard=true;app.Cue("card_reveal");}if(!rang&&t>1.25f){rang=true;caption="";for(int p=0;p<4;p++)openUp[p]=true;}},0);
             for(int p=0;p<4;p++){openUp[p]=true;tossed[p]=false;}
-            caption="";Layout(false);Rest("cam_top");
+            caption="";Layout(false);
+            yield return Wait(.9f);
+            Rest("cam_top");
         }
         // ------------------------------------------------------------ betting
         IEnumerator Act(State a,State b){
@@ -197,7 +273,7 @@ namespace AMon
                 bool all=word.StartsWith("올인"),called=a.players.Any(q=>!q.folded&&q.chips==0);
                 if(app.useCutins&&(all&&who.avatar==1||who.avatar==0&&word.StartsWith("콜")&&called))
                     yield return Banner(all?"올인":"콜",who.Name+(all?" · 남은 칩 "+n+"개 전부":" · 끝까지 따라간다"),app.cutinSeconds*2.1f,Card2D.Cutin,all?1:0);
-                Layout(true);
+                Layout(true);if(all)app.Cue("tension_heartbeat");
                 older[p]+=landed[p].Count;landed[p].Clear();
                 string clip;int thrown;
                 if(all){clip="allin"+p;thrown=14;bank[p]-=n;hideBank=p;Arrange();}
@@ -212,13 +288,34 @@ namespace AMon
                 var c=data[clip];bool rang=false;float when=all?.75f:c.release+.28f;
                 for(float t=0;t<c.Length;t+=Step){
                     Sample(c,t);HideSpare(c,thrown,n,all);
-                    if(!rang&&t>when){rang=true;app.Ring(true);pot=a.pot+n;}
+                    if(!rang&&t>when){rang=true;TossSound();pot=a.pot+n;}
                     yield return null;
                 }
-                for(int i=0;i<Mathf.Min(thrown,n);i++)landed[p].Add(c.Chip(i,c.frames-1));
-                bet[p]=who.bet+n;pot=a.pot+n;hideBank=-1;Arrange();HideArms();
+                landed[p].Clear();for(int i=0;i<Mathf.Min(thrown,n);i++)landed[p].Add(c.Chip(i,c.frames-1));
+                hideBank=-1;yield return Gather(landed[p],a.pot,a.pot+n);landed[p].Clear();
             }
-            yield return Wait(.18f);
+            yield return Wait(.45f);
+        }
+        // The chips just paid leave the player's side and join the row in the middle.
+        IEnumerator Gather(List<Pose3> from,int before,int after){
+            pot=before;HideArms();Arrange();pot=after;
+            int first=PotCount(before),last=Mathf.Max(first,PotCount(after)-1);var start=view;
+            var aim=start.pos+start.forward*(start.pos.y/Mathf.Max(.2f,-start.forward.y));
+            var shift=(new Vector3(0,0,-.6f)-aim)*.55f;shift.y=0;
+            float end=.95f+.05f*from.Count;int rung=0;
+            for(float t=0;t<end;t+=Step){
+                usedChips=staticChips;int home=0;
+                for(int i=0;i<from.Count;i++){
+                    float w=Ease(.25f+.05f*i,.90f+.05f*i,t);if(w>=1)home++;
+                    var pose=Pose3.Lerp(from[i],PotPose(Mathf.Min(first+i,last)),w);
+                    pose.p.y+=Mathf.Sin(w*Mathf.PI)*(.10f+.057f*Mathf.Min(9,(first+i)%10));Chip(pose,1);
+                }
+                TrimChips();
+                if(rung==0&&t>.2f){rung=1;app.Cue("chip_gather");}
+                var shot=start;shot.pos+=shift*Ease(0,.7f,t);Look(shot);
+                yield return null;
+            }
+            Arrange();yield return Wait(.35f);
         }
         [NonSerialized]public int says=-1;
         [NonSerialized]public string saying="";
@@ -232,9 +329,13 @@ namespace AMon
             Faces(b);
             foreach(var (from,to,clip,line) in new[]{(0,3,"flop","공용 카드 세 장."),(3,4,"turn","네 번째 카드."),(4,5,"river","마지막 공용 카드.")}){
                 if(a.board.Length>from||b.board.Length<to)continue;
-                shownBoard=from;caption=line;Layout(true);bool rang=false;
-                yield return Play(clip,0,99,t=>{if(!rang&&t>.8f){rang=true;app.Ring(false);}},0);
+                shownBoard=from;caption=line;Layout(true);int turned=0;
+                yield return Play(clip,0,99,t=>{
+                    var plan=Plan(data[clip]);
+                    while(turned<plan.Length&&t*MotionData.Rate>=plan[turned].to-(clip=="river"?1:7)){turned++;app.Cue(clip=="river"?"last_card_slam":"card_flip",clip=="river"?0:.04f);}
+                },0);
                 shownBoard=to;caption="";Arrange();HideArms();
+                yield return Wait(.7f);
             }
         }
         // ------------------------------------------------------------ showdown
@@ -251,20 +352,24 @@ namespace AMon
                 yield return Scoop(alive,b);yield break;
             }
             Layout(false);Rest("cam_top");
+            app.Cue("tension_heartbeat");
             yield return Banner("쇼다운","숨긴 카드를 뒤집습니다",1.7f);
             for(int p=1;p<4;p++){
                 if(folded[p])continue;
                 Layout(true);bool rang=false;int q=p;
-                yield return Play("show"+p,0,99,t=>{if(!rang&&t>1.45f){rang=true;app.Ring(false);}},0);
+                yield return Play("show"+p,0,99,t=>{if(!rang&&t>.45f){rang=true;app.Cue("card_reveal");}},0);
                 secretUp[q]=true;Layout(true);
+                yield return Wait(.5f);
             }
             if(!folded[0]){
                 Layout(true);caption="마지막 한 장이 남았네요.";bool hit=false;
-                yield return Play("slam",0,99,t=>{if(!hit&&t>1.81f){hit=true;slamAt=Time.unscaledTime;app.Ring(false);caption="";}},0);
-                secretUp[0]=true;
+                yield return Play("slam",0,99,t=>{if(!hit&&t>1.81f){hit=true;slamAt=Time.unscaledTime;app.Cue("last_card_slam");caption="";}},0);
+                secretUp[0]=true;Layout(true);
+                yield return Wait(.6f);
             }
             Layout(false);
             if(b.theme>0){
+                ModeSound(b);
                 var center=folded[0]?Vector3.zero:HoleAt(0,1);
                 if(useMapShow){
                     var c=data["cam_spread"];
@@ -277,29 +382,39 @@ namespace AMon
                 }else{SetMap(b.theme,99,center);Arrange();}
             }
             Rest("cam_res");
+            if(b.theme==0)ModeSound(b);
             if(b.rule>0)yield return Banner(RuleTitle[(int)b.rule],RuleLine[(int)b.rule]+(b.suit>=0?"  ( "+Hands.Suits[b.suit]+" )":""),2.5f,b.theme>0?Card2D.Rule:Card2D.Banner,b.theme,RuleQuote[(int)b.rule]);
             showHands=b;
             if(winners.Length==1&&winners[0]>0&&b.theme==0){for(int k=0;k<2;k++)hole[winners[0],k].Focus(.6f);yield return Play("cam_win"+winners[0],0,99,null,0);}
             else Rest("cam_res");
             foreach(int w in winners)for(int k=0;k<2;k++)hole[w,k].Focus(.6f);
             yield return Wait(1.6f);
+            if(Enumerable.Range(0,4).Any(p=>!folded[p]&&players[Real(p)].chips==0))app.Cue("player_eliminated");
             if(app.useCutins&&players.Any(q=>q.avatar==1&&q.chips==0))yield return Banner("탈락","바론 · 칩 0개",app.cutinSeconds*2.1f,Card2D.Cutin,2);
             if(winners.Length==1)yield return Scoop(winners[0],b);
             else{pot=b.pot;}
             for(int p=0;p<4;p++)bank[p]=players[Real(p)].chips;
             if(b.carry==0)pot=0;else pot=b.carry;
+            if(b.over)app.Cue("win_game");
+        }
+        void TossSound()=>app.Cue("chip_toss_"+UnityEngine.Random.Range(1,4),.03f);
+        void ModeSound(State b){
+            if(b.rule==Rule.Normal)return;
+            string title=RuleTitle[(int)b.rule];
+            if(title.StartsWith("천사"))app.Cue("mode_angel");else if(title=="역족보"||title.StartsWith("악마"))app.Cue("mode_demon");
         }
         [NonSerialized]public State showHands;
         [NonSerialized]public bool finale;
         IEnumerator Scoop(int p,State b){
-            hidePot=true;close=true;HideArms();Arrange();
+            hidePot=true;close=true;HideArms();Arrange();app.Cue("win_hand");
             int gain=b.pot;string clip="scoop"+p+(gain<=40?"A":"B");bool rang=false;
             yield return Play(clip,0,99,t=>{
+                gathered=Ease(0,.55f,t+.03f);
                 float x=Ease(.6f,1.6f,t);bank[p]=Mathf.RoundToInt(Mathf.Lerp(b.players[Real(p)].chips-gain,b.players[Real(p)].chips,x));pot=Mathf.RoundToInt(gain*(1-x));
-                if(!rang&&t>.7f){rang=true;app.Ring(true);}
+                if(!rang&&t>.7f){rang=true;app.Cue("chip_gather");}
             },Mathf.Max(gain,1));
             for(int q=0;q<4;q++)bank[q]=b.players[Real(q)].chips;
-            pot=b.carry;hidePot=false;
+            gathered=1;pot=b.carry;hidePot=false;
         }
         // ------------------------------------------------------------ waiting for the next input
         IEnumerator Settle(State s){

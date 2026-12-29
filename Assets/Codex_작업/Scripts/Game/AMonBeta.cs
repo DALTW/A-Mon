@@ -42,6 +42,7 @@ namespace AMon
         [Range(.12f,2.5f)]public float botDelay=.76f;
         [Range(.1f,1f)]public float dealDuration=.37f;
         [Range(0,1)]public float soundVolume=.32f;
+        [Range(0,1)]public float musicVolume=.18f;
         public bool useCutins=true;
         [Range(.3f,2)]public float cutinSeconds=.8f;
         [Header("05    LAN")]
@@ -75,9 +76,10 @@ namespace AMon
             else if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
             else {tableCamera.clearFlags=CameraClearFlags.SolidColor;tableCamera.backgroundColor=new Color(.037f,.025f,.043f);}
             ui=new BetaUI(this);
+            if(stage)soundVolume=PlayerPrefs.GetFloat(VolumeKey,soundVolume);
             live=stakes;audioOut=gameObject.AddComponent<AudioSource>();
             audioOut.playOnAwake=false;tap=Sound(false);coin=Sound(true);
-            table?.Set(null,art,layout);
+            table?.Set(null,art,layout);if(stage)Music();
         }
         AudioClip Sound(bool chip){
             var rng=new System.Random(31);
@@ -93,7 +95,7 @@ namespace AMon
         }
         public void Back(string message=""){
             room?.Dispose();room=null;game=null;state=null;me=joined=0;notice=message;cut=-1;
-            live=stakes;ui.Reset();if(stage)stage.Clear();
+            live=stakes;ui.Reset();if(stage){Hush();stage.Clear();}
         }
         public void Connect(string ip){
             Back();
@@ -128,6 +130,30 @@ namespace AMon
             next=acted+(state.step<=Step.Gift?.18f:botDelay*.5f);
             ui.Refresh();
         }
+        // Recorded sounds of the 3D table. A missing file falls back to the simple tap.
+        AudioSource[] voices;AudioSource pulse;int voice;
+        readonly System.Collections.Generic.Dictionary<string,AudioClip> cues=new System.Collections.Generic.Dictionary<string,AudioClip>();
+        public const string VolumeKey="AMon.EffectVolume";
+        public void SetVolume(float v){soundVolume=v;if(pulse)pulse.volume=Mathf.Sqrt(v);PlayerPrefs.SetFloat(VolumeKey,v);}
+        AudioSource Voice(){var a=gameObject.AddComponent<AudioSource>();a.playOnAwake=false;return a;}
+        public void Cue(string name,float vary=0){
+            if(!cues.TryGetValue(name,out var clip))cues[name]=clip=Resources.Load<AudioClip>("효과음/"+name);
+            if(!clip){Ring(false);return;}
+            if(voices==null){voices=new AudioSource[6];for(int i=0;i<voices.Length;i++)voices[i]=Voice();pulse=Voice();}
+            float loud=Mathf.Sqrt(soundVolume);
+            if(name=="tension_heartbeat"){if(!pulse.isPlaying){pulse.clip=clip;pulse.volume=loud;pulse.Play();}return;}
+            var v=voices[voice=(voice+1)%voices.Length];
+            v.pitch=1+UnityEngine.Random.Range(-vary,vary);v.volume=loud;v.clip=clip;v.Play();
+        }
+        // One looping track for the 3D game. It starts low so the effects stay clear.
+        AudioSource music;
+        public const string MusicKey="AMon.MusicVolume";
+        void Music(){
+            var clip=Resources.Load<AudioClip>("배경음악/bgm_deadly_roulette");if(!clip)return;
+            music=Voice();music.clip=clip;music.loop=true;music.priority=0;SetMusic(PlayerPrefs.GetFloat(MusicKey,musicVolume));music.Play();
+        }
+        public void SetMusic(float v,bool keep=false){musicVolume=v;if(music)music.volume=v;if(keep)PlayerPrefs.SetFloat(MusicKey,v);}
+        public void Hush(){pulse?.Stop();if(voices!=null)foreach(var v in voices)v.Stop();}
         public void Ring(bool chip)=>audioOut.PlayOneShot(chip?coin:tap,soundVolume);
         void Show(State fresh){
             if(fresh==null)return;

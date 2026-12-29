@@ -109,6 +109,7 @@ namespace AMon
                 Label(20,51,188,28,"제 "+s.round+"판   ·   앤티 "+s.ante,15,fog);
                 for(int i=0;i<4;i++)Plate(i);
                 MyCards();
+                if(stage.PotShown&&s.step>Step.Reveal){var q=Point(stage.Screen(stage.PotAnchor));if(q.x>260&&q.x<1340&&q.y>120&&q.y<850)Tag(q.x,q.y-13,"팟  "+stage.pot,new Color32(128,92,24,235),18);}
                 if(!deciding){
                     Box(new Rect(1404,806,176,76),plate,9);Box(new Rect(1404,806,176,76),Fade(gold,.7f),9,1.5f);
                     Label(1404,810,176,28,"팟",15,fog);Label(1404,834,176,42,stage.pot.ToString(),28,gold,true);

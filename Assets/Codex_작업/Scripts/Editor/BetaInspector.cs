@@ -42,7 +42,7 @@ namespace AMon.Editor
             }
             if(Section(ref game,"02    진행과 연출")){
                 Field("botDelay","AI 행동 간격 (초)");if(!v3)Field("dealDuration","카드 연출 시간 (초)");
-                Field("useCutins","컷인 사용");Field("cutinSeconds","컷인 시간 (초)");Field("soundVolume","효과음 음량");
+                Field("useCutins","컷인 사용");Field("cutinSeconds","컷인 시간 (초)");Field("soundVolume","효과음 음량");Field("musicVolume","배경음악 음량");
             }
             if(!v3&&Section(ref style,"03    화면 배치와 색상")){
                 EditorGUILayout.HelpBox("1600 × 900 기준, 왼쪽 위가 원점입니다. 글꼴은 재생을 다시 시작하면 반영됩니다.",MessageType.None);
