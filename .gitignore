@@ -1,0 +1,32 @@
+# Generated Unity and local IDE files
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Bb]uild/
+/[Bb]uilds/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.vs/
+/.vscode/
+/.idea/
+/*.csproj
+/*.sln
+/*.slnx
+/*.user
+*.unitypackage
+*.pidb
+*.pdb
+*.opendb
+*.VC.db
+*.keystore
+*.jks
+.env
+.env.*
+# Local handoff backup, development captures, staging and player builds
+/Codex_작업/*
+!/Codex_작업/work-log.md
+!/Codex_작업/Preview/
+# Source handoff stays on the local workstation
+/A-Mon 카드 게임 기획서.md
