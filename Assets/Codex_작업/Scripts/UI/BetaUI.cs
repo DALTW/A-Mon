@@ -6,7 +6,7 @@ using static AMon.Hands;
 using Object=UnityEngine.Object;
 namespace AMon
 {
-    public sealed class BetaUI
+    public sealed partial class BetaUI
     {
         readonly AMonBeta app;
         State s=>app.state;
@@ -115,7 +115,7 @@ namespace AMon
             float scale=Math.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)/2,(Screen.height-900*scale)/2,0),Quaternion.identity,Vector3.one*scale);
             GUI.BeginGroup(new Rect(0,0,1600,900));
-            if(s==null)Lobby();else Game();
+            if(s==null)Lobby();else if(app.skin)VideoTable();else Game();
             if(info)Help();
             else if(leave){
                 Box(new Rect(0,0,1600,900),Fade(Color.black,.75f));
@@ -131,7 +131,7 @@ namespace AMon
             Box(new Rect(x,y,w,h),Fade(c??gold,.61f),15,1.5f);
         }
         void Lobby(){
-            Pic(new Rect(0,0,1600,900),art.hall,new Color(.68f,.60f,.59f),ScaleMode.ScaleAndCrop);
+            Pic(new Rect(0,0,1600,900),app.skin&&app.skin.hall?app.skin.hall:art.hall,new Color(.68f,.60f,.59f),ScaleMode.ScaleAndCrop);
             Box(new Rect(0,0,1600,900),Fade(ink,.2f));
             float a=4*Mathf.Sin(time*1.3f);
             Bust(art.cast[1],854,110+a,810,1270);
@@ -165,7 +165,7 @@ namespace AMon
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
-            Label(90,812,560,40,"B E T A      /      0 . 1",16,fog,true);
+            Label(90,812,560,40,app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
@@ -329,10 +329,11 @@ namespace AMon
             }
         }
         void Outcome(){
-            Panel(1150,600,355,141);
-            Label(1157,610,341,39,s.result,23,gold,true);
-            Label(1157,653,341,34,(self.folded?"폴드":self.hand)+"    "+Delta(self),20,mint,true);
-            Label(1157,694,341,32,s.over?"게임 종료":"정산 완료",17,fog);
+            float panelX=app.skin?1243:1150,width=app.skin?326:355;
+            Panel(panelX,600,width,141);
+            Label(panelX+5,610,width-10,39,s.result,s.result.Length>13?18:23,gold,true);
+            Label(panelX+5,653,width-10,34,(self.folded?"폴드":self.hand)+"    "+Delta(self),20,mint,true);
+            Label(panelX+5,694,width-10,32,s.over?"게임 종료":"정산 완료",17,fog);
             if(s.over){
                 Panel(463,210,674,502);
                 Label(470,237,660,55,"최종 순위",35,gold,true);

@@ -1,5 +1,7 @@
 # A-Mon 작업 기록
 
+**사용자 요청 · beta02 이후에는 사용자가 명시적으로 빌드를 부탁할 때만 빌드한다.** 코드 수정이나 커밋·푸시 요청만으로 플레이어 빌드를 실행하지 않는다. 아래 빌드 명령은 이전 작업 재현용 참고 자료다.
+
 ## 2026-12-29 · Codex · Windows 베타 0.1
 
 ### Claude 인계 지점
@@ -68,3 +70,34 @@ unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --
 - 먼저 Windows 4대에서 방 참가·이탈·동시 공개를 검증하고, 위 두 미정 규칙을 사용자에게 확인한다. 손팔을 넣을 때는 원본 v7의 한 동작만 시험해 확인받는다. 카이 초록, 바론 와인색, 미나 남색, 잭 빨강, 딜러 흰 장갑을 유지한다. 거절된 3D 아몬 두 모델을 사용하지 않는다.
 - 외부 배포 전 원본 이미지, 소품 및 음악 라이선스 확인이 필요하다. 이번 버전은 효과음을 코드로 만들었고 음악과 3D 아몬 Lite를 넣지 않았다.
 - 다음 기록은 날짜, 담당자, **이전 작업자와 인계받은 경로·버전·마지막 검증 결과**, 변경 범위, 확인 결과, 남은 문제 순으로 이 파일 아래에 덧붙인다.
+
+## 2026-12-29 · Codex · beta02
+
+### 이어받은 지점
+
+이전 버전은 Codex가 Claude 인계 자료를 사용해 완성한 [beta01 병합 커밋 2365571](https://github.com/DALTW/A-Mon/commit/23655718a1901cfb7d88ca3056c347cd4d69b301)이다. 이번에는 이 커밋의 `AMonBeta.unity`와 4인 플레이 흐름을 이어받았다. 새로 전달된 Claude 코드나 병합 대상은 없었다. 사용자 요청은 v11의 미술을 적용하고 기존 틀을 유지하는 것이었다.
+
+- 기준 영상은 `이미지 파일/A-Mon 플레이 영상 v11.mp4`다. 손팔_v7 하위의 동명 파일과 SHA-256이 일치한다. 2초·12초의 테이블과 딜러, 19초의 소매, 28초·42초의 좌석별 패와 칩, 54초의 장갑, 79초의 악마 홀과 146초·155초의 천사 홀을 확인했다.
+- beta01 씬, `Table.cs`, `Hands.cs`, `Room.cs`는 바꾸지 않았다. 기존 100칩과 4인 규칙을 사용한다. 영상의 30칩·3인전은 가져오지 않았다.
+- 브랜치는 `beta02`이며 커밋 메시지도 `beta02`다. main 병합은 하지 않는다. 로컬 작업 브랜치는 제작 중 먼저 분리했고, 작업 기록과 커밋 및 첫 원격 푸시는 빌드와 압축 검증 이후 진행한다.
+
+### 이번 변경
+
+- [AMonBeta02 씬](../Assets/Codex_작업/Scenes/AMonBeta02.unity)을 열고 Play를 누른다. 기존 빌드 목록은 유지했다. Hierarchy의 `A-Mon  |  Beta02`에서 게임 설정과 화면 배치를 편집하고, `Table Skin`에서 테이블, 홀, 칩, 장갑과 소매, 강조색, 손 연출과 맵 전환 시간을 조절한다. 재생 중 변경은 저장되지 않는다.
+- `Assets/Codex_작업/Art/Beta02`에 이미지 16개를 분류했다. Maps는 테이블 3장, Hall은 홀 3장, Props는 칩 1장, Hands는 캐릭터별 두 동작과 딜러 장갑 9장이다. 기존 카드와 인물 등 66개 참조도 유지했다.
+- `영상제작소스_*.zip`의 `w/zz`에 있는 large_round, ornate_gothic, luxurious FBX와 텍스처, 원본 맵, 천사기둥·악마가시 GLB를 Blender 5.3에서 렌더링했다. 홀 이미지는 `w/v9/hall.png`와 `w/as/maps/bg_*.png`다. 원본 영상 프레임은 게임에 넣지 않았다.
+- `Scripts/UI/TableSkin.cs`와 `BetaUI.VideoTable.cs`가 새 화면을 담당한다. 클래스 이름은 BetaUI의 부분 클래스다. `AMonBeta.cs`에서 이 컴포넌트가 없는 씬은 beta01 화면으로 연다. `BetaInspector.cs`는 씬에 맞게 항목을 표시한다.
+- 좌석별 테두리와 상단 패 표시, 특수 카드 종류와 무늬, 카드 덱, 칩 더미, 베팅 손과 흰 장갑, 쇼다운의 맵 전환을 추가했다. 칩 더미는 시각적 요약이며 실제 개수는 숫자로 표시한다.
+
+### 검증 및 다음 단계
+
+- Unity CLI 1.4.0, Pipeline 1.2.0, Unity 6000.7.0f1을 사용했다. 에디터에서 프레임 진행과 AI 한 판을 확인했다. 별도로 시드 4의 천사 판정과 시드 2의 악마 우세 판정을 확인했다. 플랍 장면은 장갑 위치를 보기 위해 재생 중 연출 시간을 늘린 뒤 기본값으로 되돌렸다.
+- [로비](Beta02/Preview/Lobby.png) · [첫 패](Beta02/Preview/Opening.png) · [딜러](Beta02/Preview/Deal.png) · [천사](Beta02/Preview/Light.png) · [악마](Beta02/Preview/Dark.png)
+- 자동 대전 150게임, 1,577판, 41,873행동을 재검사했다. 에디터 콘솔 오류 0개, Windows 64비트 빌드 성공, 빌드 오류 0개. 경고 210개는 모두 기존 `com.unity.ai.inference`의 셰이더 경고다.
+- 로컬 실행 경로는 `Codex_작업/Beta02/Windows/AMonBeta02.exe`다. `Codex_작업/Beta02/AMon-beta02-Windows.zip`은 203개 파일의 무결성을 확인했다. 실행본, 모델 중간 파일과 작업용 렌더 스크립트는 로컬에만 보관한다. Git에는 Unity에서 쓰는 최종 이미지와 소스, 문서, 미리보기를 담는다.
+- 이번 범위는 이미지 중심이다. 테이블은 미리 렌더링한 배경이며 손은 투명 그림이다. v7 손가락 리깅, 물리 접촉과 영화식 이동 카메라는 구현하지 않았다. Windows 실행본의 독립 조작과 실제 PC 4대의 LAN 검증은 남아 있다.
+- 사용자가 빌드를 명시적으로 요청한 경우에만 다음 명령의 출력 폴더를 새 이름으로 바꿔 사용한다.
+
+```powershell
+unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --output-path 'Codex_작업/Beta02/Windows-next/AMonBeta02.exe' --scenes '["Assets/Codex_작업/Scenes/AMonBeta02.unity"]' --options '["DetailedBuildReport"]' --confirm true
+```

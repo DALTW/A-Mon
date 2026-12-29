@@ -50,6 +50,8 @@ namespace AMon
         public Shader surface;
         public Camera tableCamera;
         [NonSerialized]public State state;
+        [NonSerialized]public TableSkin skin;
+        [NonSerialized]public int lastPayer=-1,previousBoard;
         [NonSerialized]public Room room;
         [NonSerialized]public Stakes live;
         [NonSerialized]public int me,joined,cut=-1;
@@ -65,11 +67,13 @@ namespace AMon
         public bool Host=>room==null||room.Host;
         void Awake(){
             wasBackground=Application.runInBackground;Application.runInBackground=true;
-            table=new CasinoTable(tableCamera,surface);
+            skin=GetComponent<TableSkin>();
+            if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
+            else {tableCamera.clearFlags=CameraClearFlags.SolidColor;tableCamera.backgroundColor=new Color(.037f,.025f,.043f);}
             ui=new BetaUI(this);
             live=stakes;audioOut=gameObject.AddComponent<AudioSource>();
             audioOut.playOnAwake=false;tap=Sound(false);coin=Sound(true);
-            table.Set(null,art,layout);
+            table?.Set(null,art,layout);
         }
         AudioClip Sound(bool chip){
             var rng=new System.Random(31);
@@ -116,7 +120,11 @@ namespace AMon
         void Show(State fresh){
             if(fresh==null)return;
             bool phase=state==null||fresh.step!=state.step||fresh.round!=state.round;
-            if(phase)changed=Time.unscaledTime;
+            if(phase){
+                changed=Time.unscaledTime;
+                previousBoard=state!=null&&fresh.round==state.round?state.board.Length:0;
+            }
+            lastPayer=state!=null&&fresh.round==state.round&&fresh.pot>state.pot?state.actor:-1;
             if(state!=null&&fresh.round==state.round&&state.actor>=0){
                 int i=state.actor;var p=fresh.players[i];
                 if(p.avatar==0&&p.action.StartsWith("콜"))cut=0;
@@ -145,7 +153,7 @@ namespace AMon
                     game.Bot(i);Sync();break;
                 }
             }
-            table.Set(state,art,layout);
+            table?.Set(state,art,layout);
         }
         void OnGUI(){if(ui!=null)ui.Draw();}
         void OnDestroy(){
