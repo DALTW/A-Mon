@@ -39,6 +39,13 @@ namespace AMon
         [InspectorName("우승 컷 시간 (초)"),Range(.7f,3)]public float victoryTime=1.75f;
         [InspectorName("탈락 컷 시간 (초)"),Range(.7f,3)]public float eliminationTime=1.15f;
 
+        [Header("05    베팅 동작  /  캐릭터별 소매와 손끝")]
+        [InspectorName("카이 · 직선")]public BettingArm kai=new BettingArm(new Vector2(405,207),1.05f,7,1,64,.76f);
+        [InspectorName("바론 · 강하게")]public BettingArm baron=new BettingArm(new Vector2(372,200),1.22f,-12,1.15f,84,1.03f);
+        [InspectorName("미나 · 낮게")]public BettingArm mina=new BettingArm(new Vector2(395,179),1.13f,4,.88f,32,.45f);
+        [InspectorName("잭 · 회전")]public BettingArm jack=new BettingArm(new Vector2(388,217),.98f,19,1.04f,107,1.66f);
+        public BettingArm Arm(int avatar)=>avatar==0?kai:avatar==1?baron:avatar==2?mina:jack;
+
         public Color Accent(int avatar)=>avatar>=0&&avatar<accents.Length?accents[avatar]:Color.white;
         public Texture2D Face(int avatar)=>avatar>=0&&avatar<reactions.Length?reactions[avatar]:null;
     }

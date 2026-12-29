@@ -60,10 +60,10 @@ namespace AMon
                     Stack(center+new Vector2((k-(count-1)*.5f)*38,k==1?9:0),depth,36,i*2+k);
                 }
             }
-            int piles=Mathf.Clamp((s.pot+5)/6,1,5);
+            int pot=stage?DisplayPot:s.pot;
+            int piles=PileCount(pot);
             for(int i=0;i<piles;i++){
-                var center=new Vector2(800+36*(i-(piles-1)*.5f),308+Mathf.Sin(i*4)*7);
-                Stack(center,Mathf.Clamp((s.pot+piles*2-1)/(piles*2),1,10),34,3*i+2);
+                Stack(PileBase(i,piles),PileHeight(pot,piles),34,3*i+2);
             }
         }
         void Deck(){
@@ -194,7 +194,7 @@ namespace AMon
         }
         void Ribbon(int seat){
             int id=(me+seat)%4;var p=s.players[id];var c=look.SeatColor(seat);
-            bool active=Current(seat)&&!settled;
+            bool active=Betting?seat==betSeat:Current(seat)&&!settled;
             float x=276+265*seat,y=15;
             var rect=new Rect(x,y,252,84);
             Box(rect,new Color(.066f,.045f,.071f,.93f),10);
@@ -217,6 +217,7 @@ namespace AMon
             if(active&&seat!=0&&s.step>=Step.Preflop)status="베팅 중";
             if(stage&&opening)status="";
             if(playingEnd&&!p.folded)status=canRead?p.hand:Flip(seat)<.5f?"공개 대기":"공개";
+            if(Betting)status=active?moveName+" "+betAmount:p.folded?"폴드":p.action;
             if(!string.IsNullOrWhiteSpace(status)){
                 float length=settled?184:116;
                 var r=new Rect(x+126-length*.5f,y+80,length,31);

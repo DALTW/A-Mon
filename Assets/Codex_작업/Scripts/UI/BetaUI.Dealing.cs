@@ -227,13 +227,16 @@ namespace AMon
         }
         void MotionHands(){
             if(!look.useHands)return;
-            if(app.lastPayer>=0&&(s.board.Length==app.previousBoard||settled))HandsFX();
+            if(Betting){DrawBet();return;}
+            if(arm==null&&app.lastPayer>=0&&(s.board.Length==app.previousBoard||settled))HandsFX();
             if(!settled||!s.show||self.folded||!stage.slam||self.avatar>=look.palm.Length)return;
             float t0=(clock-faceStart)/stage.flipSeconds-order[0];
             if(t0<.35f||t0>1.65f)return;
             float drop=Smooth((t0-.35f)/.55f)*(1-Smooth((t0-1)/.65f));
-            float size0=478*look.handSize;
-            Pic(new Rect(cfg.handCenter.x+cfg.handWidth*.5f-size0*.47f,850-drop*343,size0,size0),look.palm[self.avatar]);
+            float size0=418*look.handSize;
+            var pose=stage.Arm(self.avatar);
+            Pic(new Rect(cfg.handCenter.x+cfg.handWidth*.5f-size0*.47f,850-drop*343,size0,size0),
+                pose!=null&&pose.open?pose.open:look.palm[self.avatar]);
         }
     }
 }

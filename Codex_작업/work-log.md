@@ -145,3 +145,17 @@ Reference image 2 is ONLY the drawing, framing and lighting style. Do not includ
 Create ONE production-ready 2D anime sprite sheet for a Unity card dealing animation. Landscape 3:2 image. Exactly SIX separate WAIST-UP sprites of the same adult female dealer from the attached image, in a perfectly aligned grid of 3 columns by 2 rows. Each frame is a square, equal scale, same fixed eye level, the head and entire upper body and hands entirely inside its cell with generous space on all sides. Preserve her distinctive white hair with black lock and horns, tiny white wing ornament, asymmetrical black white red and gold uniform, white gloves, and bold cel-shaded ink style. Plain solid pure chroma green #00ff00 background throughout, no lines, no dividers, no text, no lettering, no numbers, no shadows, no floor, no particles. Different sequential movement in reading order: 1. poised holding a small deck of dark red backed playing cards in her left hand at chest height, facing the viewer. 2. Her right gloved hand slides the top card off the deck. 3. She draws that card back across her chest, a playful wink. 4. Dynamic wrist flick toward viewer: she throws ONE card from her right hand, card still touching fingertips. 5. Open right hand follow-through reaching toward viewer, no flying cards (they will be added in game), smiling. 6. Hand returns to the deck, confident smile. Left hand keeps the remaining deck at all times. Make exactly 3 sprites across and 2 down, with a continuous lime green background. No two drawings touch. Consistent proportions, not chibi.
 
 </details>
+
+## 2026-12-29 · Codex · beta03-1 베팅 모션 보완
+
+- 시작점은 `beta03-1`의 `1c84957` 커밋이다. [AMonBeta03_1 씬](../Assets/Codex_작업/Scenes/AMonBeta03_1.unity)을 수정했다. 새로 받은 그림을 사용했으며 별도로 생성하거나 원본을 덮어쓰지 않았다.
+- 원본은 이미지 파일 폴더의 `배팅팔_beta03-1/게임용_1024` 안에 있다. 4명 × 칩쥐기·던지기·놓기 PNG 12장을 `Assets/Codex_작업/Art/BettingArms`에 캐릭터별로 복사했다. 원본과의 일치 및 씬 참조를 확인했다. 동작 참고 영상은 `배팅팔_beta03-1/칩 제출 모션_beta03-1.mp4`다.
+- Inspector의 `Comic Stage → 05 베팅 동작`에서 캐릭터별 그림, 칩 중심, 시간, 손목 회전, 거리, 칩 높이, 회전수, 손 크기를 조정한다. 칩 중심은 1024×1024 원본의 좌상단 기준 픽셀 좌표다. 카이는 직선, 바론은 긴 밀어내기, 미나는 낮은 궤적, 잭은 큰 회전으로 설정했다.
+- `BetaUI.Betting.cs`는 상대 좌석으로 팔의 방향을 정하고 배정된 캐릭터로 그림과 궤적을 정한다. 칩은 손끝에서 출발해 팟에 내려앉고, 팟 표시와 효과음은 착지에 맞춘다. 칩 그림은 최대 3장으로 요약하고 실제 베팅액은 숫자로 표시한다. 컷인과 다음 공용 카드 공개는 베팅 연출 이후 시작한다. 규칙과 네트워크 코드는 유지했다.
+- 16개 좌석·캐릭터 조합, 체크와 폴드의 모션 제외, 올인 뒤 컷인 및 쇼다운 순서, AI 대전 한 판의 400칩 정산을 확인했다. Unity 최종 콘솔 오류 0개. 실기 LAN은 별도 테스트하지 않았다. 빌드, 커밋, 푸시는 진행하지 않았다.
+- [4인 베팅 미리보기](Preview/Beta03-1/AMon-Betting.mp4)는 Unity Play 모드에서 각 좌석이 5칩씩 제출하는 장면을 모은 무음 영상이다. 1280×720, 30fps, 216프레임이다. 원화 폴더의 `beta03-1_연출_미리보기/베팅_4인_팔모션_게임화면_beta03-1.mp4`에도 저장했다.
+
+### 2026-12-30 · 베팅 동작 재검증
+
+- 앞선 로컬 베팅 작업을 이어서 같은 하단 좌석에서 각자 5칩씩 내는 장면을 다시 캡처했다. [캐릭터별 비교 영상](Preview/Beta03-1/AMon-Betting-Review.mp4)은 카이·바론·미나·잭을 3초씩 0.5배속으로 보여 주고, 12초부터 4인 테이블을 실제 속도로 재생한다. 슬로 모션은 영상에만 적용했다.
+- 19.2초, 1280×720, 30fps, 무음. 576프레임 전체 재생 검사와 OneDrive의 `beta03-1_연출_미리보기/베팅_캐릭터별_비교_beta03-1.mp4` 사본 일치 확인을 마쳤다. 에디터 콘솔 오류 0개. 작업 씬을 열어 둔 채 재생을 종료했다. 후속 요청에 따라 베팅 모션과 미리보기 2개를 `beta03-1` 브랜치에 함께 인계한다. 빌드와 병합은 하지 않았다.

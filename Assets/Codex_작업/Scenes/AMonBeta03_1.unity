@@ -461,6 +461,50 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 27a2f30e7c9f36e49ae58b946049a9d0, type: 3}
   victoryTime: 1.75
   eliminationTime: 1.15
+  kai:
+    grip: {fileID: 2800000, guid: 7d9792f599cc77646ae9a074b16db491, type: 3}
+    flick: {fileID: 2800000, guid: 0716fba796e4b3148a327d6bcd28216b, type: 3}
+    open: {fileID: 2800000, guid: 7a89775763237d042808b9dd49db8e0b, type: 3}
+    pinch: {x: 405, y: 207}
+    duration: 1.05
+    snap: 7
+    reach: 1
+    lob: 64
+    turns: 0.76
+    scale: 1
+  baron:
+    grip: {fileID: 2800000, guid: 1044a5de8d87a2b4cb97affdc8786901, type: 3}
+    flick: {fileID: 2800000, guid: 25b6e7a1e254ca243a590b1fa9857007, type: 3}
+    open: {fileID: 2800000, guid: 174ac5be738acd3419ae2175392aa423, type: 3}
+    pinch: {x: 372, y: 200}
+    duration: 1.22
+    snap: -12
+    reach: 1.15
+    lob: 84
+    turns: 1.03
+    scale: 1
+  mina:
+    grip: {fileID: 2800000, guid: 0f33739565d9a784f84cb17438a56e99, type: 3}
+    flick: {fileID: 2800000, guid: 0d3bf11b7ee3c6b49a19ae6203daca97, type: 3}
+    open: {fileID: 2800000, guid: 86cdc1957cea2a144a590070591e30c4, type: 3}
+    pinch: {x: 395, y: 179}
+    duration: 1.13
+    snap: 4
+    reach: 0.88
+    lob: 32
+    turns: 0.45
+    scale: 1
+  jack:
+    grip: {fileID: 2800000, guid: ee5ac1824f889484ab7669d3e81b23c0, type: 3}
+    flick: {fileID: 2800000, guid: ac2d5523325068d49b847b650b73997e, type: 3}
+    open: {fileID: 2800000, guid: 4a46582600dbfe748b5b415145edb728, type: 3}
+    pinch: {x: 388, y: 217}
+    duration: 0.98
+    snap: 19
+    reach: 1.04
+    lob: 107
+    turns: 1.66
+    scale: 1
 --- !u!1 &2091753466
 GameObject:
   m_ObjectHideFlags: 0

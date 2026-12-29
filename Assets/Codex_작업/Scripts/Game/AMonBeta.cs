@@ -134,11 +134,11 @@ namespace AMon
                 cutTime=Time.unscaledTime;
             }else cut=-1;
             bool paid=state!=null&&fresh.pot>state.pot;
-            if(phase||paid)audioOut.PlayOneShot(paid?coin:tap,soundVolume);
             acted=Time.unscaledTime;
             State prior=state;
             state=fresh;
             ui.Observe(prior,fresh,phase);
+            if((phase||paid)&&!ui.SyncCoin)audioOut.PlayOneShot(paid?coin:tap,soundVolume);
             next=acted+Mathf.Max(state.step<=Step.Gift?.18f:botDelay,ui.ReadTime());
             ui.Refresh();
         }
@@ -159,6 +159,7 @@ namespace AMon
             table?.Set(state,art,layout);
         }
         internal void DealSound()=>audioOut.PlayOneShot(tap,soundVolume);
+        internal void ChipSound()=>audioOut.PlayOneShot(coin,soundVolume);
         internal void Impact(){DealSound();audioOut.PlayOneShot(coin,soundVolume*.55f);}
         void OnGUI(){if(ui!=null)ui.Draw();}
         void OnDestroy(){

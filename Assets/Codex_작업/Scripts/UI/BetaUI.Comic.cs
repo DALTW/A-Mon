@@ -30,6 +30,7 @@ namespace AMon
         float DealDelay(int offset)=>offset*(settled?.13f:.091f);
         float CardTime(int i)=>app.dealDuration*(i==4?1.62f:1f);
         void ResetComic(){
+            arm=null;
             cutActor=pusher=challenger=lastDiscard=seqRound=-1;
             discardTime=publicTime=cutStart=-100f;
             skipOffset=finishAt=runoutStart=0;
@@ -53,6 +54,7 @@ namespace AMon
                     int amount=now.paid-prev.paid;
                     int owe=old.Owed(prev);
                     if(amount>0){
+                        StartBet(old,id,amount,owe);
                         bool all=amount==prev.chips;
                         bool response=owe>0&&amount<=owe;
                         int target=pusher>=0?pusher:challenger;
@@ -61,7 +63,7 @@ namespace AMon
                             cutActor=id;cutRival=match?target:-1;
                             cutVerb=response?(all?"올인 콜":"콜"):all?"올인":"레이즈";
                             cutBet=amount;oldBet=commitment;rivalAllIn=target==pusher;
-                            cutStart=time;cutLength=match?stage.duelSeconds:app.cutinSeconds;
+                            cutStart=time+BetRemaining;cutLength=match?stage.duelSeconds:app.cutinSeconds;
                         }
                         if(amount>owe){
                             challenger=id;commitment=amount;
@@ -75,7 +77,7 @@ namespace AMon
             if(fresh.step==Step.Result)beforeResult=old!=null&&old.round==fresh.round?old:null;
             else beforeResult=null;
             int newCount=fresh.board.Length-app.previousBoard;
-            runoutStart=app.useCutins&&cutActor>=0?Mathf.Max(0,cutStart+cutLength-time):0;
+            runoutStart=Mathf.Max(BetRemaining,CutRemaining);
             if(fresh.board.Length==5&&newCount>0)
                 riverCue=runoutStart+DealDelay(newCount-1)+CardTime(4)*.81f;
             if(fresh.step!=Step.Result)return;
@@ -99,6 +101,10 @@ namespace AMon
             finishAt=t;
         }
         public void TickComic(){
+            if(arm!=null&&!chipHeard&&BetProgress>=LandAt){
+                chipHeard=true;
+                if(skipOffset==0)app.ChipSound();
+            }
             if(stage&&s!=null&&opening&&skipOffset==0&&dealtSound<2&&clock>=Launch(dealtSound+1)){
                 dealtSound++;
                 app.DealSound();
@@ -108,9 +114,10 @@ namespace AMon
                 if(skipOffset==0)app.Impact();
             }
         }
+        float CutRemaining=>app.useCutins&&cutActor>=0?Mathf.Max(0,cutStart+cutLength-time):0;
         public float ReadTime(){
             if(!stage||s==null||settled)return 0;
-            float artDelay=inCut?Mathf.Max(0,cutStart+cutLength-time):0;
+            float artDelay=Mathf.Max(BetRemaining,CutRemaining);
             if(s.board.Length>app.previousBoard)
                 artDelay=Mathf.Max(artDelay,runoutStart+DealDelay(s.board.Length-app.previousBoard-1)+CardTime(s.board.Length-1)-clock);
             return artDelay;
@@ -128,6 +135,7 @@ namespace AMon
             return p.cards[k];
         }
         int StackValue(int seat){
+            if(Betting&&seat==betSeat&&BetProgress<.32f)return bankBefore;
             if(!playingEnd||clock>=lossStart||beforeResult==null)return Relative(seat).chips;
             int i=(me+seat)%4;
             var p=beforeResult.players[i];
@@ -139,21 +147,27 @@ namespace AMon
             Panel(21,15,229,116,c);
             string phase=opening?"카드 분배":phases[(int)s.step];
             if(settled)phase=!canRead?"쇼다운":s.show?Modes[(int)s.rule]+(s.suit>=0?" · "+Suits[s.suit]:""):"폴드 승리";
-            Label(23,22,225,34,phase,21,ivory,true);
-            Label(23,54,225,40,"팟   "+s.pot,29,gold,true);
+            Label(23,22,225,34,Betting?phases[(int)betStreet]:phase,21,ivory,true);
+            Label(23,54,225,40,"팟   "+DisplayPot,29,gold,true);
             Label(23,95,225,27,"제 "+s.round+"판     /     앤티 "+s.ante,16,fog);
+            var header=GUI.matrix;
+            if(RosterLift>0)GUI.matrix=header*Matrix4x4.Translate(new Vector3(0,-RosterLift,0));
             for(int i=0;i<4;i++)Ribbon(i);
+            GUI.matrix=header;
             if(Button(1351,15,224,47,"게임 방법",false,true,false,null,18))info=true;
             if(Button(1351,73,224,47,"나가기",false,true,false,null,18))leave=true;
             for(int seat=0;seat<4;seat++){
                 Vector2 p=seat<stage.portraits.Length?stage.portraits[seat]:
                     new Vector2(seat<2?141:1459,seat==1||seat==2?205:505);
+                if(Betting&&(betSeat==1&&seat<2||betSeat==3&&seat>=2))
+                    p.y+=ReachWindow*(seat==1||seat==2?-36:34);
                 Portrait(seat,p.x,p.y);
             }
             if(inCut)DuelPanel();
             else if(playingEnd)RevealPanel();
             Box(new Rect(0,766,1600,134),dark);Line(0,766,1600,gold);
             if(opening)IntroBar();
+            else if(Betting)BetCaption();
             else if(playingEnd){
                 string caption=clock<runoutStart?"마지막 베팅":!s.show?"승부 결정":clock<faceStart?"쇼다운":clock<mapStart?"비밀 카드 공개":clock<ruleStart?"테이블 변화":Modes[(int)s.rule]+" 판정";
                 if(clock>=lossStart)caption=clock>=winStart?"최종 우승":"탈락";
