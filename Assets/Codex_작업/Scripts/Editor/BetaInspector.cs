@@ -30,8 +30,9 @@ namespace AMon.Editor
         }
         public override void OnInspectorGUI(){
             serializedObject.Update();
-            bool v2=((AMonBeta)target).GetComponent<TableSkin>();
-            GUILayout.Label(v2?"A-MON     /     BETA   0.2":"A-MON     /     BETA   0.1",EditorStyles.boldLabel);
+            bool v3=((AMonBeta)target).GetComponent<Stage3D>(),v2=!v3&&((AMonBeta)target).GetComponent<TableSkin>(),plain=!v2&&!v3;
+            GUILayout.Label("A-MON     /     BETA   "+(v3?"0.3":v2?"0.2":"0.1"),EditorStyles.boldLabel);
+            if(v3)EditorGUILayout.HelpBox("3D 테이블의 조명, 카메라, 진행 속도, 인트로는 Stage 3D에서 편집합니다. 재질은 Art/Beta03/Materials에 있습니다.",MessageType.None);
             if(v2)EditorGUILayout.HelpBox("새 맵, 홀, 소매, 장갑, 칩, 좌석 색상은 Table Skin에서 편집합니다. 이전 맵과 홀은 beta01용입니다.",MessageType.None);
             EditorGUILayout.HelpBox("저장할 값은 재생을 멈춘 뒤 수정하세요. LAN에서는 방장의 규칙을 적용합니다.",MessageType.Info);
             if(Section(ref rules,"01    게임 규칙  ·  새 게임부터 적용")){
@@ -40,23 +41,23 @@ namespace AMon.Editor
                 Field("stakes.refund","천사 환급 (%)");Field("stakes.levy","악마 징수 (%)");Field("stakes.chancePerChip","기부 1칩당 확률 (%)");
             }
             if(Section(ref game,"02    진행과 연출")){
-                Field("botDelay","AI 행동 간격 (초)");Field("dealDuration","카드 연출 시간 (초)");
+                Field("botDelay","AI 행동 간격 (초)");if(!v3)Field("dealDuration","카드 연출 시간 (초)");
                 Field("useCutins","컷인 사용");Field("cutinSeconds","컷인 시간 (초)");Field("soundVolume","효과음 음량");
             }
-            if(Section(ref style,"03    화면 배치와 색상")){
+            if(!v3&&Section(ref style,"03    화면 배치와 색상")){
                 EditorGUILayout.HelpBox("1600 × 900 기준, 왼쪽 위가 원점입니다. 글꼴은 재생을 다시 시작하면 반영됩니다.",MessageType.None);
                 string[] labels={"골드","강조색","테이블 크기","테이블 밝기","바닥 밝기","내 카드 위치","공용 카드 위치","내 카드 너비","공용 카드 너비","부채꼴 각도","캐릭터 크기","아몬 위치","아몬 크기","왼쪽 좌석","오른쪽 좌석","맞은편 좌석","한글 글꼴","제목 글꼴"};
                 string[] keys={"gold","accent","tableScale","feltLight","floorLight","handCenter","boardCenter","handWidth","boardWidth","fanDegrees","portraitScale","dealerCenter","dealerScale","leftSeat","rightSeat","farSeat","koreanFont","titleFont"};
-                for(int i=0;i<keys.Length;i++)if(!v2||i!=4)Field("layout."+keys[i],labels[i]);
+                for(int i=0;i<keys.Length;i++)if(plain||i!=4)Field("layout."+keys[i],labels[i]);
             }
             if(Section(ref visuals,"04    원본 아트  ·  카드와 인물, 맵")){
                 EditorGUI.indentLevel++;
-                if(!v2)Field("art.hall","로비 배경");Field("art.back","카드 뒷면");
+                if(plain)Field("art.hall","로비 배경");Field("art.back","카드 뒷면");
                 for(int i=0;i<4;i++)Images(i,Hands.Suits[i],"cards",new[]{"악마","A","2","3","4","5","6","7","8","9","10","천사"},12*i);
                 Images(4,"캐릭터","cast",new[]{"카이","바론","미나","잭"});
                 string[] theme={"기본","천사","악마"};
                 Images(5,"딜러 아몬","dealer",theme);
-                if(!v2){Images(6,"테이블","felt",theme);Images(7,"바닥","floor",theme);}
+                if(plain){Images(6,"테이블","felt",theme);Images(7,"바닥","floor",theme);}
                 Images(8,"컷인","cutins",new[]{"카이 콜","바론 올인","바론 탈락"});
                 EditorGUI.indentLevel--;
             }

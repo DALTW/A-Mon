@@ -101,3 +101,38 @@ unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --
 ```powershell
 unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --output-path 'Codex_작업/Beta02/Windows-next/AMonBeta02.exe' --scenes '["Assets/Codex_작업/Scenes/AMonBeta02.unity"]' --options '["DetailedBuildReport"]' --confirm true
 ```
+
+## 2026-12-29 · Claude · beta03
+
+### 이어받은 지점
+
+이전 버전은 Codex가 만든 [beta02 커밋 080c32e](https://github.com/DALTW/A-Mon/commit/080c32e)다. 테이블은 미리 렌더링한 그림이고 손은 투명 PNG였으며, 손가락 리깅과 이동 카메라가 남은 과제였다. 사용자 요청은 beta03 브랜치를 만들어 v11 영상처럼 3D로 제작하고, 명령 없이 빌드하지 않으며, 이 문서를 작성한 뒤 `beta03` 메시지로 푸시하는 것이었다.
+
+- 기준 화면은 `A-Mon 플레이 영상 v11.mp4`와 그 제작 소스(손팔 v7 리그, 동작 스크립트, 맵과 소품)다. 규칙은 최신 기획서와 현재 엔진을 따른다. v11 영상의 옛 규칙과 30칩·3인전은 가져오지 않았다.
+- `Table.cs`, `Hands.cs`, `Room.cs`와 beta01·beta02 씬은 바꾸지 않았다.
+- 브랜치는 `beta03`, 커밋 메시지도 `beta03`다. main 병합과 PR은 하지 않는다.
+
+### 이번 변경
+
+- [AMonBeta03 씬](../Assets/Codex_작업/Scenes/AMonBeta03.unity)을 열고 Play를 누른다. 테이블, 홀, 촛대, 천사 기둥, 악마 가시, 카드, 칩, 손과 팔이 모두 실시간 3D다. 딜러 아몬은 2D 그림을 유지했고 거절된 3D 아몬은 쓰지 않았다.
+- 손팔 v7의 메시와 뼈대를 `Art/Beta03/Models/StageModels.asset`으로, v11의 손·카드·칩·카메라 동작을 `Art/Beta03/Motion/v11_motion.bytes`로 옮겼다. 게임 상황에 맞는 동작을 골라 재생하므로 카드와 칩 수, 좌석, 승자가 매 판 달라도 같은 연출이 나온다.
+- 연출 순서는 홀 소개와 아몬 등장(첫 판), 앤티, 딜러 분배, 한 손 부채꼴로 들고 버리기, 공개 카드 놓기와 동시 공개, 차례인 사람만 칩 던지기, 플랍·턴·리버, 쇼다운, 마지막 카드 "탁!", 맵 변화, 칩 회수다. 규칙 변화는 카드가 모두 공개된 뒤 맵이 바뀌며 드러난다.
+- `Scripts/Stage/Stage3D.cs`는 배치·카메라·조명을, `Stage3D.Show.cs`는 진행 순서를 맡는다. `HandRig.cs`는 손팔, `CardView.cs`는 카드, `MotionData.cs`는 동작 데이터다. 화면 글자와 버튼은 `Scripts/UI/BetaUI.Stage.cs`에 있다. `AMonBeta.cs`는 Stage3D가 있으면 3D로, 없으면 이전 베타 화면으로 연다.
+- 셰이더는 `Shaders/AMonStage.shader`(툰 조명, 외곽선, 맵이 번지는 효과)와 `AMonCard.shader`(카드 테두리와 빛)다. 테이블을 어둡게 하고 카드는 밝고 선명하게 유지한다.
+- Hierarchy의 `A-Mon  |  Beta03`에서 게임 규칙을, `Stage 3D`에서 연출 속도, 홀 소개, 맵 변화 연출, 카메라 흔들림, 조명, 소매와 좌석 색을 편집한다. 재질은 `Art/Beta03/Materials`에 있다.
+
+### 검증 및 다음 단계
+
+- 사용자 지시에 따라 플레이어 빌드는 하지 않았다. 아래 확인은 모두 Unity 6000.7.0f1 에디터에서 했다.
+- 폴드, 올인과 컷인, 균형, 천사의 심판, 역족보, 천사 우세, 악마 우세, 팟 분배, 최종 순위까지 3D 화면을 캡처해 확인했다. 자동 진행 6게임 16판에서 멈춤과 콘솔 오류가 없었다.
+- 마우스로 카드 선택, 확정 버튼, 콜 버튼, 연출 빨리 넘기기를 눌러 확인했다. 레이즈 슬라이더와 기부 버튼은 마우스로 눌러 보지 않았다.
+- LAN은 같은 PC의 127.0.0.1에서 참가자 한 명으로 3판을 진행했고 방장과 결과가 같았다. 실제 PC 여러 대와 3D 화면의 방장 쪽 진행은 시험하지 않았다.
+- 규칙 자동 대전 150게임(시드 0~149), 1,577판, 41,873행동이 이전과 같은 수치로 통과했다. 칩 총액, 음수 칩, 상대 비밀 카드 노출, 미종료를 검사했다. beta01·beta02 씬은 첫 패가 나오는 것까지 확인했다.
+- [손패](Beta03/Preview/Hand.png) · [딜러](Beta03/Preview/Deal.png) · [베팅](Beta03/Preview/Bet.png) · [내 차례](Beta03/Preview/Turn.png) · [마지막 카드](Beta03/Preview/Slam.png) · [천사](Beta03/Preview/Angel.png) · [악마](Beta03/Preview/Devil.png)
+- 변환 스크립트와 자동 진행 도구 사본은 로컬 `Codex_작업/Beta03/Source`에만 있다. 모델과 동작 데이터를 다시 만들 때 사용한다. 칩은 양에 따라 쌓이는 시각적 요약이며 정확한 수는 숫자로 표시한다. 음악은 없고 효과음은 beta01의 것을 쓴다.
+- 다음 작업은 사용자 검토 의견 반영, 실제 여러 PC의 LAN 확인, 사양이 낮은 PC의 성능 확인이다. 손과 팔은 한쪽에 약 3만 8천 삼각형이다.
+- 사용자가 빌드를 명시적으로 요청한 경우에만 다음 명령을 쓴다.
+
+```powershell
+unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --output-path 'Codex_작업/Beta03/Windows/AMonBeta03.exe' --scenes '["Assets/Codex_작업/Scenes/AMonBeta03.unity"]' --options '["DetailedBuildReport"]' --confirm true
+```

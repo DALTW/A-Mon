@@ -40,7 +40,7 @@ namespace AMon
             for(int i=0;i<256;i++)bottomShade.SetPixel(0,i,shade.GetPixel(i,0));
             bottomShade.wrapMode=TextureWrapMode.Clamp;bottomShade.Apply();
         }
-        public void Dispose(){foreach(var o in new Object[]{font,title,shade,bottomShade,keyed})if(o)Object.Destroy(o);}
+        public void Dispose(){foreach(var o in new Object[]{font,title,shade,bottomShade,keyed,vignette,band,ray})if(o)Object.Destroy(o);}
         // Knock out only the connected white studio background of the supplied portrait.
         Texture2D Dealer(){
             if(source==art.dealer[0])return keyed?keyed:source;
@@ -115,7 +115,7 @@ namespace AMon
             float scale=Math.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)/2,(Screen.height-900*scale)/2,0),Quaternion.identity,Vector3.one*scale);
             GUI.BeginGroup(new Rect(0,0,1600,900));
-            if(s==null)Lobby();else if(app.skin)VideoTable();else Game();
+            if(s==null)Lobby();else if(app.stage)StageView();else if(app.skin)VideoTable();else Game();
             if(info)Help();
             else if(leave){
                 Box(new Rect(0,0,1600,900),Fade(Color.black,.75f));
@@ -165,7 +165,7 @@ namespace AMon
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
-            Label(90,812,560,40,app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
+            Label(90,812,560,40,app.stage?"B E T A      /      0 . 3":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
@@ -328,25 +328,26 @@ namespace AMon
                 if(Button(1274,799,261,66,"올인   "+max,false,!self.acted&&max>owe,false,rose))app.Choose("bet",max);
             }
         }
+        void Ranking(){
+            Panel(463,210,674,502);
+            Label(470,237,660,55,"최종 순위",35,gold,true);
+            int i=0;
+            foreach(var p in s.players.OrderByDescending(p=>p.chips)){
+                float y=318+i++*81;
+                Line(515,y,566,Fade(gold,.26f));
+                int rank=p.chips==0?4:1+s.players.Count(q=>q.chips>p.chips);
+                Label(512,y,125,78,(s.players.Count(q=>q.chips==p.chips)>1?"공동 ":"")+rank+"위",23,gold,true);
+                Label(655,y,280,78,p.Name+(p==self?"    나":""),25,p==self?mint:ivory,true);
+                Label(923,y,159,78,p.chips+" 칩",23,ivory,true);
+            }
+        }
         void Outcome(){
             float panelX=app.skin?1243:1150,width=app.skin?326:355;
             Panel(panelX,600,width,141);
             Label(panelX+5,610,width-10,39,s.result,s.result.Length>13?18:23,gold,true);
             Label(panelX+5,653,width-10,34,(self.folded?"폴드":self.hand)+"    "+Delta(self),20,mint,true);
             Label(panelX+5,694,width-10,32,s.over?"게임 종료":"정산 완료",17,fog);
-            if(s.over){
-                Panel(463,210,674,502);
-                Label(470,237,660,55,"최종 순위",35,gold,true);
-                int i=0;
-                foreach(var p in s.players.OrderByDescending(p=>p.chips)){
-                    float y=318+i++*81;
-                    Line(515,y,566,Fade(gold,.26f));
-                    int rank=p.chips==0?4:1+s.players.Count(q=>q.chips>p.chips);
-                    Label(512,y,125,78,(s.players.Count(q=>q.chips==p.chips)>1?"공동 ":"")+rank+"위",23,gold,true);
-                    Label(655,y,280,78,p.Name+(p==self?"    나":""),25,p==self?mint:ivory,true);
-                    Label(923,y,159,78,p.chips+" 칩",23,ivory,true);
-                }
-            }
+            if(s.over)Ranking();
             Label(31,783,1030,47,(s.show?Modes[(int)s.rule]+"    /    ":"")+s.result,25,gold,true);
             Label(30,831,1030,41,s.detail==""?string.Join("      ",s.players.Select(p=>p.Name+"  "+Delta(p))):s.detail,18,ivory);
             if(app.Host){

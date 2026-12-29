@@ -51,6 +51,7 @@ namespace AMon
         public Camera tableCamera;
         [NonSerialized]public State state;
         [NonSerialized]public TableSkin skin;
+        [NonSerialized]public Stage3D stage;
         [NonSerialized]public int lastPayer=-1,previousBoard;
         [NonSerialized]public Room room;
         [NonSerialized]public Stakes live;
@@ -68,7 +69,10 @@ namespace AMon
         void Awake(){
             wasBackground=Application.runInBackground;Application.runInBackground=true;
             skin=GetComponent<TableSkin>();
-            if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
+            stage=GetComponent<Stage3D>();
+            if(stage&&(!stage.enabled||!stage.models||!stage.motion))stage=null;
+            if(stage){skin=null;stage.Open(this,tableCamera);}
+            else if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
             else {tableCamera.clearFlags=CameraClearFlags.SolidColor;tableCamera.backgroundColor=new Color(.037f,.025f,.043f);}
             ui=new BetaUI(this);
             live=stakes;audioOut=gameObject.AddComponent<AudioSource>();
@@ -89,7 +93,7 @@ namespace AMon
         }
         public void Back(string message=""){
             room?.Dispose();room=null;game=null;state=null;me=joined=0;notice=message;cut=-1;
-            live=stakes;ui.Reset();
+            live=stakes;ui.Reset();if(stage)stage.Clear();
         }
         public void Connect(string ip){
             Back();
@@ -117,8 +121,17 @@ namespace AMon
             room?.Broadcast(game,live);
             if(game!=null)Show(game.s.View(0));
         }
+        // The 3D stage calls this once the matching shot has been shown.
+        public void Present(State shown){
+            if(state==null||shown.step!=state.step||shown.round!=state.round)changed=Time.unscaledTime;
+            state=shown;acted=Time.unscaledTime;
+            next=acted+(state.step<=Step.Gift?.18f:botDelay*.5f);
+            ui.Refresh();
+        }
+        public void Ring(bool chip)=>audioOut.PlayOneShot(chip?coin:tap,soundVolume);
         void Show(State fresh){
             if(fresh==null)return;
+            if(stage){stage.Push(fresh);return;}
             bool phase=state==null||fresh.step!=state.step||fresh.round!=state.round;
             if(phase){
                 changed=Time.unscaledTime;
@@ -148,7 +161,7 @@ namespace AMon
                     if(room.updated)Sync();
                 }
             }catch(Exception){Back("방 연결이 종료되었습니다. 방 주소와 인원을 확인하세요.");}
-            if(game!=null&&Time.unscaledTime>=next&&state.step!=Step.Result){
+            if(game!=null&&state!=null&&Time.unscaledTime>=next&&state.step!=Step.Result&&!(stage&&stage.Busy)){
                 for(int i=1;i<4;i++)if(state.players[i].bot&&state.Waiting(i)){
                     game.Bot(i);Sync();break;
                 }
