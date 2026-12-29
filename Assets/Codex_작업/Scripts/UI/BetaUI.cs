@@ -31,6 +31,8 @@ namespace AMon
         bool modal=>info||leave;
         public BetaUI(AMonBeta owner){
             app=owner;
+            var comic=owner.GetComponent<ComicStage>();
+            stage=owner.skin&&comic&&comic.enabled?comic:null;
             font=Font.CreateDynamicFontFromOSFont(new[]{cfg.koreanFont,"맑은 고딕","Arial"},32);
             title=Font.CreateDynamicFontFromOSFont(new[]{cfg.titleFont,"Times New Roman"},90);
             shade=new Texture2D(256,1,TextureFormat.RGBA32,false);
@@ -61,7 +63,7 @@ namespace AMon
             }
             keyed=new Texture2D(w,h,TextureFormat.RGBA32,true);keyed.SetPixels32(data);keyed.Apply(true,true);return keyed;
         }
-        public void Reset(){info=leave=join=false;selection=-1;gift=1;}
+        public void Reset(){info=leave=join=false;selection=-1;gift=1;ResetComic();}
         public void Refresh(){
             if(s.step!=Step.Discard&&s.step!=Step.Reveal||selection>=self.cards.Length||self.done)selection=-1;
             if(s.step>=Step.Preflop)needed=Math.Min(self.chips,s.raise+s.Owed(self));
@@ -115,7 +117,7 @@ namespace AMon
             float scale=Math.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)/2,(Screen.height-900*scale)/2,0),Quaternion.identity,Vector3.one*scale);
             GUI.BeginGroup(new Rect(0,0,1600,900));
-            if(s==null)Lobby();else if(app.skin)VideoTable();else Game();
+            if(s==null)Lobby();else if(stage)DrawComic();else if(app.skin)VideoTable();else Game();
             if(info)Help();
             else if(leave){
                 Box(new Rect(0,0,1600,900),Fade(Color.black,.75f));
@@ -165,7 +167,7 @@ namespace AMon
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
-            Label(90,812,560,40,app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
+            Label(90,812,560,40,stage?"B E T A      /      0 3 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
@@ -330,10 +332,12 @@ namespace AMon
         }
         void Outcome(){
             float panelX=app.skin?1243:1150,width=app.skin?326:355;
-            Panel(panelX,600,width,141);
-            Label(panelX+5,610,width-10,39,s.result,s.result.Length>13?18:23,gold,true);
-            Label(panelX+5,653,width-10,34,(self.folded?"폴드":self.hand)+"    "+Delta(self),20,mint,true);
-            Label(panelX+5,694,width-10,32,s.over?"게임 종료":"정산 완료",17,fog);
+            if(!stage){
+                Panel(panelX,600,width,141);
+                Label(panelX+5,610,width-10,39,s.result,s.result.Length>13?18:23,gold,true);
+                Label(panelX+5,653,width-10,34,(self.folded?"폴드":self.hand)+"    "+Delta(self),20,mint,true);
+                Label(panelX+5,694,width-10,32,s.over?"게임 종료":"정산 완료",17,fog);
+            }
             if(s.over){
                 Panel(463,210,674,502);
                 Label(470,237,660,55,"최종 순위",35,gold,true);

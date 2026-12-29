@@ -52,7 +52,7 @@ namespace AMon
         }
         void Stacks(){
             for(int i=0;i<4;i++){
-                int n=Relative(i).chips;
+                int n=stage?StackValue(i):Relative(i).chips;
                 if(n<1)continue;
                 var center=Bank(i);int count=Mathf.Clamp((n+34)/35,1,3);
                 for(int k=0;k<count;k++){
@@ -203,10 +203,11 @@ namespace AMon
             Label(x+8,y+7,44,32,(seat+1)+"P",19,c,true);
             Text(new Rect(x+58,y+6,93,33),seat==0?"나":p.Name,22,ivory,true,TextAnchor.MiddleLeft);
             Token(new Vector2(x+29,y+58),25);
-            Text(new Rect(x+58,y+40,83,36),p.chips.ToString(),23,gold,true,TextAnchor.MiddleLeft);
+            Text(new Rect(x+58,y+40,83,36),(stage?StackValue(seat):p.chips).ToString(),23,gold,true,TextAnchor.MiddleLeft);
             int n=s.step==Step.Discard?3:2;
             for(int k=0;k<n;k++){
-                int card=k<p.cards.Length?p.cards[k]:-1;
+                int card=stage?VisibleCard(seat,k):k<p.cards.Length?p.cards[k]:-1;
+                if(card==-2)continue;
                 float px=x+145+(n==3?26:50)*k;
                 Pic(new Rect(px,y+12,44,60),card<0?art.back:art.cards[card],Fade(Color.white,p.folded?.28f:1));
             }
@@ -214,6 +215,8 @@ namespace AMon
             if(p.folded)Box(rect,Fade(ink,.48f),10);
             string status=p.folded?"폴드":settled?p.hand+"  "+Delta(p):s.step<=Step.Gift?(p.done?"준비 완료":"선택 중"):p.chips==0?"올인":active?"내 차례":p.action;
             if(active&&seat!=0&&s.step>=Step.Preflop)status="베팅 중";
+            if(stage&&opening)status="";
+            if(playingEnd&&!p.folded)status=canRead?p.hand:Flip(seat)<.5f?"공개 대기":"공개";
             if(!string.IsNullOrWhiteSpace(status)){
                 float length=settled?184:116;
                 var r=new Rect(x+126-length*.5f,y+80,length,31);
@@ -228,7 +231,7 @@ namespace AMon
             Bust(art.cast[p.avatar],x,top,h,509*cfg.portraitScale);
             Box(name,dark,10);Box(name,c,10,1.5f);
             Label(name.x,name.y+3,name.width,35,p.Name+(seat==0?"   ·   나":p.bot?"   ·   AI":""),22,c,true);
-            Label(name.x,name.y+37,name.width,32,settled?Delta(p):p.folded?"폴드":"베팅    "+p.paid,18,ivory,true);
+            Label(name.x,name.y+37,name.width,32,settled&&!playingEnd?Delta(p):p.folded?"폴드":"베팅    "+p.paid,18,ivory,true);
         }
         void VideoTable(){
             RoomArt();Deck();Stacks();

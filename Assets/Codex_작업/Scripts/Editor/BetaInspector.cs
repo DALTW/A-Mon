@@ -31,8 +31,10 @@ namespace AMon.Editor
         public override void OnInspectorGUI(){
             serializedObject.Update();
             bool v2=((AMonBeta)target).GetComponent<TableSkin>();
-            GUILayout.Label(v2?"A-MON     /     BETA   0.2":"A-MON     /     BETA   0.1",EditorStyles.boldLabel);
-            if(v2)EditorGUILayout.HelpBox("새 맵, 홀, 소매, 장갑, 칩, 좌석 색상은 Table Skin에서 편집합니다. 이전 맵과 홀은 beta01용입니다.",MessageType.None);
+            bool v3=((AMonBeta)target).GetComponent<ComicStage>();
+            GUILayout.Label(v3?"A-MON     /     BETA   03-1":v2?"A-MON     /     BETA   0.2":"A-MON     /     BETA   0.1",EditorStyles.boldLabel);
+            if(v3)EditorGUILayout.HelpBox("Comic Stage에서 분배·좌석·대결·판정 연출을, Table Skin에서 맵과 칩을 조절합니다.",MessageType.None);
+            else if(v2)EditorGUILayout.HelpBox("새 맵, 홀, 소매, 장갑, 칩, 좌석 색상은 Table Skin에서 편집합니다. 이전 맵과 홀은 beta01용입니다.",MessageType.None);
             EditorGUILayout.HelpBox("저장할 값은 재생을 멈춘 뒤 수정하세요. LAN에서는 방장의 규칙을 적용합니다.",MessageType.Info);
             if(Section(ref rules,"01    게임 규칙  ·  새 게임부터 적용")){
                 Field("stakes.startingChips","시작 칩"); Field("stakes.firstAnte","첫 앤티");
@@ -47,7 +49,7 @@ namespace AMon.Editor
                 EditorGUILayout.HelpBox("1600 × 900 기준, 왼쪽 위가 원점입니다. 글꼴은 재생을 다시 시작하면 반영됩니다.",MessageType.None);
                 string[] labels={"골드","강조색","테이블 크기","테이블 밝기","바닥 밝기","내 카드 위치","공용 카드 위치","내 카드 너비","공용 카드 너비","부채꼴 각도","캐릭터 크기","아몬 위치","아몬 크기","왼쪽 좌석","오른쪽 좌석","맞은편 좌석","한글 글꼴","제목 글꼴"};
                 string[] keys={"gold","accent","tableScale","feltLight","floorLight","handCenter","boardCenter","handWidth","boardWidth","fanDegrees","portraitScale","dealerCenter","dealerScale","leftSeat","rightSeat","farSeat","koreanFont","titleFont"};
-                for(int i=0;i<keys.Length;i++)if(!v2||i!=4)Field("layout."+keys[i],labels[i]);
+                for(int i=0;i<keys.Length;i++)if((!v2||i!=4)&&(!v3||i!=11&&i!=12))Field("layout."+keys[i],labels[i]);
             }
             if(Section(ref visuals,"04    원본 아트  ·  카드와 인물, 맵")){
                 EditorGUI.indentLevel++;
@@ -56,6 +58,7 @@ namespace AMon.Editor
                 Images(4,"캐릭터","cast",new[]{"카이","바론","미나","잭"});
                 string[] theme={"기본","천사","악마"};
                 Images(5,"딜러 아몬","dealer",theme);
+                if(v3){Images(6,"판정 배경 원화","felt",theme);Images(7,"바닥 원화","floor",theme);}
                 if(!v2){Images(6,"테이블","felt",theme);Images(7,"바닥","floor",theme);}
                 Images(8,"컷인","cutins",new[]{"카이 콜","바론 올인","바론 탈락"});
                 EditorGUI.indentLevel--;

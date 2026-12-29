@@ -136,8 +136,10 @@ namespace AMon
             bool paid=state!=null&&fresh.pot>state.pot;
             if(phase||paid)audioOut.PlayOneShot(paid?coin:tap,soundVolume);
             acted=Time.unscaledTime;
+            State prior=state;
             state=fresh;
-            next=acted+(state.step<=Step.Gift?.18f:botDelay);
+            ui.Observe(prior,fresh,phase);
+            next=acted+Mathf.Max(state.step<=Step.Gift?.18f:botDelay,ui.ReadTime());
             ui.Refresh();
         }
         void Update(){
@@ -153,8 +155,11 @@ namespace AMon
                     game.Bot(i);Sync();break;
                 }
             }
+            ui.TickComic();
             table?.Set(state,art,layout);
         }
+        internal void DealSound()=>audioOut.PlayOneShot(tap,soundVolume);
+        internal void Impact(){DealSound();audioOut.PlayOneShot(coin,soundVolume*.55f);}
         void OnGUI(){if(ui!=null)ui.Draw();}
         void OnDestroy(){
             room?.Dispose();table?.Dispose();ui?.Dispose();

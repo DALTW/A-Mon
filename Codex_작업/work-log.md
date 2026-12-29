@@ -101,3 +101,47 @@ unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --
 ```powershell
 unity command build run --wait --timeout 1200 -- --target StandaloneWindows64 --output-path 'Codex_작업/Beta02/Windows-next/AMonBeta02.exe' --scenes '["Assets/Codex_작업/Scenes/AMonBeta02.unity"]' --options '["DetailedBuildReport"]' --confirm true
 ```
+
+## 2026-12-29 · Codex · beta03-1 · 2D 연출
+
+### 인계 지점
+
+- 출발점은 `beta02`의 커밋 `080c32e`다. 별도 `beta03`의 3D 씬은 합치지 않았다. 처음 열려 있던 미저장 3D 씬은 `Assets/_Recovery/Beta03_before_2D_20261229_152030.unity`로 복구 사본을 남겼다. 이번 작업은 `AMonBeta02.unity`를 복제한 [AMonBeta03_1.unity](../Assets/Codex_작업/Scenes/AMonBeta03_1.unity)에 적용했다.
+- v11의 17~22초 부채꼴 패, 55초 바론 올인, 63초 카이 콜, 74초 타격, 76~81초 악마 전환과 143~148초 천사 전환을 참고했다. 기존 4인 규칙과 시작 칩, LAN 동작은 유지했다. 게임 로직 Table, Hands, Room은 변경하지 않았다.
+- 원화 폴더는 `%USERPROFILE%\OneDrive\Desktop\A-Mon 작업  파일\이미지 파일`이다. 폴더의 기본·천사·악마 테이블판과 바닥 6장, 우승 및 탈락 컷 8장을 Unity 사본과 비교했다. 이번 작업 중 새로 발견한 결과 원화 7장의 제작자는 확인되지 않았다. 기존 바론 탈락 그림을 포함해 4명에게 각각 우승·탈락 그림을 연결했다.
+
+### 실행과 편집
+
+1. Unity에서 위 2D 씬을 열고 Play를 누른다. `A-Mon  |  Beta03-1`을 선택한다.
+2. `Comic Stage`에서 분배 시간, 시트, 비행 속도, 초상화 4개 위치, 승부·우승·탈락 컷, 카드 간격, 타격, 판정 시간, 카메라 이동과 효과를 편집한다. 캐릭터별 배열은 카이, 바론, 미나, 잭 순이다. 좌석은 나, 왼쪽, 맞은편, 오른쪽 순이다. 맵 전환 시간은 `Table Skin`에서 편집한다.
+3. 아몬은 오프닝 중앙에서 카드를 네 자리로 3회 날린 뒤 퇴장한다. 테이블 초상화는 플레이어만 사용한다. 천사·악마 판정 일러스트는 일시적인 별도 컷이다. 분배와 쇼다운은 건너뛸 수 있다. 최종 우승자는 마지막 팟 수령과 관계없이 정산 후 칩 수로 정한다.
+4. `Scripts/UI/ComicStage.cs`가 설정을 보관하고 `BetaUI.Opening.cs`, `BetaUI.Dealing.cs`, `BetaUI.Cutins.cs`, `BetaUI.Comic.cs`가 분배, 테이블, 컷인과 시간 순서를 담당한다. 스프라이트 시트는 `Scripts/Editor/AmonSheetImporter.cs`가 정해진 경로에서만 크로마키 처리하므로 파일 이동 시 경로 상수도 바꾼다.
+
+### 원화와 검증
+
+- Gemini Nano Banana 3에 사용자가 지정한 `Meshy_AI_dealer_base_full_body.png`를 첨부해 3열 × 2행, 2496 × 1664 크기의 아몬 시트를 만들었다. 원본 파일명은 `아몬_카드분배_6프레임_NanoBanana3_beta03-1.png`이고 Unity 사본은 [AmonDeal.png](../Assets/Codex_작업/Art/Dealer/Beta03_1/AmonDeal.png)다. 투명 처리는 Unity 임포트 시 적용한다.
+- 미나와 잭은 Nano Banana 요청 전에 내장 imagegen으로 원본 캐릭터와 카이 콜 컷을 참조해 제작했다. [Mina.png](../Assets/Codex_작업/Art/Cutins/Beta03_1/Mina.png), [Jack.png](../Assets/Codex_작업/Art/Cutins/Beta03_1/Jack.png)는 각각 원화 폴더의 `컷인_미나_승부_beta03-1.png`, `컷인_잭_승부_beta03-1.png`와 동일하다.
+- Play 모드에서 아몬 등장·퇴장, 12장 도착, 4명 중복 없음, 총 400칩과 다음 판 진행을 확인했다. 시드 100개에서 판정 6종의 공개 순서를 확인했다. 단독·공동 우승 및 1~3명 동시 탈락 사례를 확인했다. 원화 92장의 씬 참조를 검사했다. 작업 도중 에셋 재임포트 중 Unity AI Relay가 한 차례 중단됐지만 최종 에디터 검사에서 컴파일 오류 및 콘솔 오류는 0개였다.
+- [24.4초 무음 하이라이트](Preview/Beta03-1/AMon-Beta03-1-Highlights.mp4)는 서로 다른 상황의 Unity 게임 화면 586프레임을 960×540, 24fps로 합친 시연이다. 연속 실전 한 판과는 구분한다. 원화 폴더의 `beta03-1_연출_미리보기`에도 저장했다.
+- 후속 요청에 따라 `beta03-1` 브랜치에 같은 이름의 커밋으로 2D 씬, 에셋, 스크립트, 미리보기와 작업 기록을 인계한다. 3D 씬과 복구 사본은 로컬에 유지한다. 실기 4대 LAN 테스트는 남아 있다. 빌드는 사용자가 요청할 때만 진행한다.
+
+<details>
+<summary>원화 생성 프롬프트 기록</summary>
+
+**Mina / built-in imagegen**
+
+Create one new wide 16:9 landscape, full bleed 2D illustrated casino card game reaction cut-in for this original game. Reference image 1 supplies the character design. Mina, the adult woman in reference 1. Keep the same dark navy blue long hair tied back, windswept bangs, cool gray-blue eyes, slim oval gold wire glasses, dangling gold cross earring, white shirt and dark indigo gold-trimmed cape jacket. Calm analytical confidence, tiny knowing smirk. One slender index finger pushing the outer corner of her glasses on screen right, a sharp icy glint at the rim but eyes visible. A few loose strands blowing across the face. Rich midnight indigo background, sapphire and cyan light slashes and flying warm gold sparks.
+
+**Jack / built-in imagegen**
+
+Create one new wide 16:9 landscape, full bleed 2D illustrated casino card game reaction cut-in for this original game. Reference image 1 supplies the character design. Jack, the adult man in reference 1. Keep the same tousled chestnut hair, amber-brown eyes, cheeky crooked grin, open white collar and red-and-black ornate damask jacket with gold embroidery. Leaning into a daring bet. He flicks a single black and gold poker chip near his face at screen right, airborne, with a flash of orange-gold light. Foreshortened hand only at bottom right, no cards. Rich carmine and black speed lines, gold sparks.
+
+**Shared suffix**
+
+Reference image 2 is ONLY the drawing, framing and lighting style. Do not include its character. Match its bold black ink outline, flat hard-edged cel shadow shapes, expressive manga energy, sparse diagonal streaks on deep textured color and tiny gold flecks. Face dominates middle of image, both eyes near y=42%, chin visible, only head and shoulders, dynamic bold close-up. Keep facial features inside central 45% horizontally for game cropping, extra content at both sides. No text, symbols overlaid, watermarks, panels, borders, UI, other people or logos.
+
+**Amon / Gemini Nano Banana 3**
+
+Create ONE production-ready 2D anime sprite sheet for a Unity card dealing animation. Landscape 3:2 image. Exactly SIX separate WAIST-UP sprites of the same adult female dealer from the attached image, in a perfectly aligned grid of 3 columns by 2 rows. Each frame is a square, equal scale, same fixed eye level, the head and entire upper body and hands entirely inside its cell with generous space on all sides. Preserve her distinctive white hair with black lock and horns, tiny white wing ornament, asymmetrical black white red and gold uniform, white gloves, and bold cel-shaded ink style. Plain solid pure chroma green #00ff00 background throughout, no lines, no dividers, no text, no lettering, no numbers, no shadows, no floor, no particles. Different sequential movement in reading order: 1. poised holding a small deck of dark red backed playing cards in her left hand at chest height, facing the viewer. 2. Her right gloved hand slides the top card off the deck. 3. She draws that card back across her chest, a playful wink. 4. Dynamic wrist flick toward viewer: she throws ONE card from her right hand, card still touching fingertips. 5. Open right hand follow-through reaching toward viewer, no flying cards (they will be added in game), smiling. 6. Hand returns to the deck, confident smile. Left hand keeps the remaining deck at all times. Make exactly 3 sprites across and 2 down, with a continuous lime green background. No two drawings touch. Consistent proportions, not chibi.
+
+</details>
