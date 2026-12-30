@@ -225,6 +225,7 @@ GameObject:
   - component: {fileID: 1432851171}
   - component: {fileID: 1432851172}
   - component: {fileID: 1432851173}
+  - component: {fileID: 1432851174}
   m_Layer: 0
   m_Name: A-Mon  |  Beta05-1
   m_TagString: Untagged
@@ -612,6 +613,49 @@ MonoBehaviour:
   balance: {fileID: 8300000, guid: d8935155e2107994981f6fd95b65e319, type: 3}
   volume: 0.45
   fade: 1.2
+--- !u!114 &1432851174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1432851167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62acf915c9d3ce54eb7fb0b7db6eb87d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AMon.Voices
+  play: 1
+  volume: 0.8
+  botsWait: 1
+  kai:
+    fold: {fileID: 8300000, guid: 4b2741d04cf26ab40a2c20fc03c9d86e, type: 3}
+    check: {fileID: 8300000, guid: 5defc739a4689b64c948a5555af36120, type: 3}
+    bet: {fileID: 8300000, guid: 1bf625ceea2496a408aed055e6c41715, type: 3}
+    allIn: {fileID: 8300000, guid: fc9ec54af5b4fad42a129f7dd7f2d06c, type: 3}
+    call: {fileID: 8300000, guid: 363284cbbb1046a4aadc9324386deb6b, type: 3}
+    raise: {fileID: 8300000, guid: ba4285659a3dbd14e94a5a9d20ee4b6d, type: 3}
+  baron:
+    fold: {fileID: 8300000, guid: 640aa4944bc327a4cacd5621941645a2, type: 3}
+    check: {fileID: 8300000, guid: 93dd09e6b137ddb4c8bc10eba1da1497, type: 3}
+    bet: {fileID: 8300000, guid: cac9573835c871b43bdb317b68eeeb08, type: 3}
+    allIn: {fileID: 8300000, guid: 674f7d5b4e05f614ca4573c0111b19e7, type: 3}
+    call: {fileID: 8300000, guid: f5d3eebd1ebd6e3488866b683a5bf062, type: 3}
+    raise: {fileID: 8300000, guid: 2169d6cc044ca604ea540bc060da6b45, type: 3}
+  mina:
+    fold: {fileID: 8300000, guid: 045fe0ac2c15c684e8c3973f404fd801, type: 3}
+    check: {fileID: 8300000, guid: 141b3cf7b8ba7ba40b01866b3ff31949, type: 3}
+    bet: {fileID: 8300000, guid: 6d921f0dbda4c914f883ab5dea208402, type: 3}
+    allIn: {fileID: 8300000, guid: 3a107781bea34fd42b440f427807681a, type: 3}
+    call: {fileID: 8300000, guid: 8d496bf79e6071845be34adaca8cde8f, type: 3}
+    raise: {fileID: 8300000, guid: ad0023b6ebdac294cb97cb04432c76d4, type: 3}
+  jack:
+    fold: {fileID: 8300000, guid: 5895db7584ec676469517d7bf1d06c84, type: 3}
+    check: {fileID: 8300000, guid: fce682a7ccde95b4c8aa44f4c16f2e7e, type: 3}
+    bet: {fileID: 8300000, guid: 12b675bbab70f9c46ad8357586354cc2, type: 3}
+    allIn: {fileID: 8300000, guid: db0ca2711ff50ab48842f3ad0a6e3663, type: 3}
+    call: {fileID: 8300000, guid: 71ce1310796f31b408048f1e8ef2a431, type: 3}
+    raise: {fileID: 8300000, guid: 7814b8f0ad2536d46b0032f3d232ed56, type: 3}
 --- !u!1 &2091753466
 GameObject:
   m_ObjectHideFlags: 0

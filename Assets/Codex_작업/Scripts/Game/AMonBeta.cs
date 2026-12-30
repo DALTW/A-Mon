@@ -70,6 +70,7 @@ namespace AMon
         float next;
         AudioSource audioOut;
         AudioClip tap,coin;
+        Voices voices;
         bool wasBackground;
         internal bool Balancing=>state!=null&&ui!=null&&ui.Balancing;
         public bool Host=>room==null||room.Host;
@@ -77,6 +78,8 @@ namespace AMon
             wasBackground=Application.runInBackground;Application.runInBackground=true;
             skin=GetComponent<TableSkin>();movie=GetComponent<OpeningMovie>();
             var music=GetComponent<Music>();if(music&&music.enabled)credit=Music.Credit;
+            voices=GetComponent<Voices>();if(voices&&!voices.enabled)voices=null;
+            if(voices)credit+=(credit==""?"":"\n")+Voices.Credit;
             if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
             else {tableCamera.clearFlags=CameraClearFlags.SolidColor;tableCamera.backgroundColor=new Color(.037f,.025f,.043f);}
             ui=new BetaUI(this);
@@ -98,7 +101,7 @@ namespace AMon
         }
         public void Back(string message=""){
             room?.Dispose();room=null;game=null;state=null;me=joined=0;notice=message;cut=-1;
-            live=stakes;ui.Reset();
+            live=stakes;ui.Reset();if(voices)voices.Hush();
         }
         // Null opens a room; a code joins one.
         public void Online(string code){
@@ -149,8 +152,9 @@ namespace AMon
             State prior=state;
             state=fresh;
             ui.Observe(prior,fresh,phase);
+            if(voices)voices.Observe(prior,fresh);
             if((phase||paid)&&!ui.SyncCoin)audioOut.PlayOneShot(paid?Toss:tap,soundVolume);
-            next=acted+Mathf.Max(state.step<=Step.Gift?.18f:botDelay,ui.ReadTime());
+            next=acted+Mathf.Max(state.step<=Step.Gift?.18f:botDelay,Mathf.Max(ui.ReadTime(),voices?voices.Remaining:0));
             ui.Refresh();
         }
         void Update(){

@@ -188,7 +188,7 @@ namespace AMon
             }
             Label(15,750,710,43,app.notice,18,rose);
             Label(90,812,560,40,stage?"B E T A      /      0 5 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
-            if(app.credit!="")Text(new Rect(40,850,660,42),app.credit,12,Fade(fog,.72f));
+            if(app.credit!="")Text(new Rect(40,846,660,52),app.credit,12,Fade(fog,.72f));
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
