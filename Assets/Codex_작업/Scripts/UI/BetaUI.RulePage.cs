@@ -11,7 +11,7 @@ namespace AMon
             balanceOrder={10,9,8,7,6,5,4,3,2,1};
         static readonly string[] lightText={"개인 카드 2장만 비교","공용 카드와 족보는 쓰지 않음","같으면 두 번째 카드로 비교","악마도 참가하지만 가장 낮음"};
         static readonly string[] darkText={"개인 카드 2장만 비교","공용 카드와 족보는 쓰지 않음","같으면 두 번째 카드로 비교","악마를 1장이라도 들면 제외"};
-        static readonly string[] balanceText={"개인 카드의 숫자만 비교","공용 카드와 족보는 쓰지 않음","A는 1이라 가장 낮음","아무도 없으면 팟을 나눔"};
+        static readonly string[] balanceText={"10장 중 한 장을 골라 비교","손패와 족보는 쓰지 않음","A는 1이라 가장 낮음","같은 카드는 고를 수 없음"};
         static string CardName(int rank)=>rank==0?"악마":rank==1?"A":rank==11?"천사":rank.ToString();
 
         void RulePage(Rect area,Color c){
@@ -39,7 +39,7 @@ namespace AMon
             }
             Footnote(area,self.folded?"폴드":mine<0?"내 패는 "+self.hand+"\n원페어 이하는 승리 불가":"원페어 이하는 천사가 이김\n천사 동점은 칩 적은 쪽 승리");
         }
-        // Light, Dark and Balance compare private cards only. Show their order as small cards.
+        // Light and Dark compare private cards, Balance the chosen one. Show their order as small cards.
         void CardPage(Rect area,Color c,float burst){
             bool dark=s.rule==Rule.Dark,balance=s.rule==Rule.Balance;
             var order=balance?balanceOrder:dark?darkOrder:lightOrder;
@@ -52,13 +52,10 @@ namespace AMon
             int columns=balance?5:tall?4:6;float gap=tall?6:4,tw=(w-gap*(columns-1))/columns,th=tall?balance?74:66:27;
             // The first of my cards decides the round, the second one only breaks ties.
             int main=-1,spare=-1;
-            if(!self.folded&&self.cards.Length==2){
+            if(balance)main=System.Array.IndexOf(order,s.values[me]);
+            else if(!self.folded&&self.cards.Length==2){
                 int a=System.Array.IndexOf(order,Rank(self.cards[0])),b=System.Array.IndexOf(order,Rank(self.cards[1]));
-                if(balance){
-                    if(!Number(self.cards[0])||self.cards[0]/12!=s.suit)a=-1;
-                    if(!Number(self.cards[1])||self.cards[1]/12!=s.suit)b=-1;
-                    main=a<0?b:b<0?a:Mathf.Min(a,b);
-                }else if(!dark||Rank(self.cards[0])!=0&&Rank(self.cards[1])!=0){main=Mathf.Min(a,b);spare=Mathf.Max(a,b);}
+                if(!dark||Rank(self.cards[0])!=0&&Rank(self.cards[1])!=0){main=Mathf.Min(a,b);spare=Mathf.Max(a,b);}
             }
             for(int pass=0;pass<2;pass++)for(int i=0;i<order.Length;i++){
                 if((i==main)!=(pass==1))continue;
@@ -84,7 +81,7 @@ namespace AMon
             string result=self.folded?"폴드":balance?self.hand:main<0?"악마 제외":CardName(order[main])+(spare!=main?"  ·  "+CardName(order[spare]):"  2장");
             if(main>=0)Glow(mine,c,burst);
             else Box(mine,Fade(print,.45f),6,1.2f);
-            PageRow(mine,"내 카드","",main>=0?ink:print,ink,true);
+            PageRow(mine,balance?"고른 카드":"내 카드","",main>=0?ink:print,ink,true);
             Text(new Rect(mine.x+8,mine.y,mine.width-16,mine.height),result,15,main>=0?ink:print,true,TextAnchor.MiddleRight);
         }
     }

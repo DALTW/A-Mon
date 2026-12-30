@@ -48,7 +48,7 @@ namespace AMon
             var style=stage.Plate(p.avatar);
             bool choosing=s.step<=Step.Gift;
             bool active=!opening&&!p.folded&&(Betting?seat==betSeat:
-                !settled&&Current(seat)&&(!choosing||seat==0));
+                settled?PickTurn==id:Current(seat)&&(!choosing||seat==0));
             float x=stage.rosterCorner.x,y=stage.rosterCorner.y+stage.rosterStep*seat;
             var saved=GUI.matrix;
             var corner=new Vector3(x,y,0);
@@ -89,7 +89,8 @@ namespace AMon
             if(p.folded)status="폴드";
             else if(opening)status="분배 중";
             else if(Betting)status=active?moveName+" "+betAmount:p.action;
-            else if(result)status=playingEnd&&!canRead?(Flip(seat)<.5f?"공개 대기":"공개"):
+            else if(result&&HasPick)status=PickStatus(id);
+            else if(result)status=playingEnd&&!canJudge?(Flip(seat)<.5f?"공개 대기":"공개"):
                 string.IsNullOrWhiteSpace(p.hand)?"승리":p.hand;
             else if(choosing)status=p.done?"준비 완료":"선택 중";
             else if(p.chips==0)status="올인";

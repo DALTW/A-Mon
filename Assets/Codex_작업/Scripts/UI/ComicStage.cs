@@ -79,6 +79,15 @@ namespace AMon
         [InspectorName("족보표 카드 그림")]public Texture2D rankCard;
         [InspectorName("악마 맵 족보 반전 (초)"),Range(0,3)]public float rankFlip=1.6f;
         [InspectorName("판 규칙으로 넘기기 (초)"),Range(0,1.5f)]public float rankPage=.6f;
+        [Header("07    균형 추첨  /  천사와 악마 카드를 섞어 한 장 뽑기")]
+        [InspectorName("균형 추첨 연출")]public bool showLots=true;
+        [InspectorName("추첨 시간 (초)"),Range(3,10)]public float lotSeconds=6;
+        [InspectorName("추첨 카드 크기"),Range(90,170)]public float lotCard=132;
+        [Header("08    균형 승부  /  10장 중 한 장을 골라 높은 숫자가 승리")]
+        [InspectorName("펼치고 섞는 시간 (초)"),Range(2.5f,8)]public float pickDeal=4.5f;
+        [InspectorName("AI가 고르는 시간 (초)"),Range(.3f,3)]public float pickThink=.95f;
+        [InspectorName("한 장씩 공개하는 간격 (초)"),Range(.4f,2)]public float pickReveal=.85f;
+        [InspectorName("승자 표시 시간 (초)"),Range(.8f,5)]public float pickWinner=2.2f;
         public BettingArm Arm(int avatar)=>avatar==0?kai:avatar==1?baron:avatar==2?mina:jack;
 
         public Color Accent(int avatar)=>avatar>=0&&avatar<accents.Length?accents[avatar]:Color.white;

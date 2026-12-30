@@ -218,7 +218,8 @@ namespace AMon
             string status=p.folded?"폴드":settled?p.hand+"  "+Delta(p):s.step<=Step.Gift?(p.done?"준비 완료":"선택 중"):p.chips==0?"올인":active?"내 차례":p.action;
             if(active&&seat!=0&&s.step>=Step.Preflop)status="베팅 중";
             if(stage&&opening)status="";
-            if(playingEnd&&!p.folded)status=canRead?p.hand:Flip(seat)<.5f?"공개 대기":"공개";
+            if(HasPick&&!p.folded)status=PickStatus(id)+(playingEnd?"":"  "+Delta(p));
+            else if(playingEnd&&!p.folded)status=canJudge?p.hand:Flip(seat)<.5f?"공개 대기":"공개";
             if(Betting)status=active?moveName+" "+betAmount:p.folded?"폴드":p.action;
             if(!string.IsNullOrWhiteSpace(status)){
                 float length=settled?184:116;

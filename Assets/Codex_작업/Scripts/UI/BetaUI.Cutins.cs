@@ -9,7 +9,7 @@ namespace AMon
             "가장 강한 다섯 장으로 겨룹니다",
             "숫자 투페어 이상이 없으면 천사 주인이 이깁니다",
             "가장 약한 다섯 장이 이깁니다",
-            "뽑힌 무늬의 개인 숫자 카드로 겨룹니다",
+            "뽑힌 무늬 10장에서 한 장씩 골라 겨룹니다",
             "개인 카드 두 장을 높은 순서로 비교합니다",
             "악마가 없는 사람끼리 낮은 카드로 겨룹니다"};
         void Outline(Rect r,string text,int size,Color color){
@@ -104,6 +104,7 @@ namespace AMon
                 Label(x,426,936,42,"비밀 카드를 공개합니다",22,Fade(ivory,f),true);
             }
             if(clock>=ruleStart&&clock<lossStart)RulePanel(Unit((clock-ruleStart)/stage.ruleSeconds));
+            if(inLots)DrawLots();else if(inPick)DrawPicks();
             if(clock>=lossStart&&clock<finishAt)FinalPanel(clock>=winStart);
         }
         void FinalPanel(bool won){
@@ -187,7 +188,7 @@ namespace AMon
                     var area=new Rect(1165-w/2+115*(1-a),r.y,w,h);
                     Slice(tex,area,new Rect(0,1-h/height,1,h/height),Color.white);
                 }
-                string hint=index==3?Suits[s.suit]+"  ·  "+meaning[index]:meaning[index];
+                string hint=index==3&&!HasLots?Suits[s.suit]+"  ·  "+meaning[index]:meaning[index];
                 if(a>.82f){
                     Color caption=light?ink:ivory;
                     Label(108,265,610,46,"A  -  M O N      /      판 정",22,caption,true);

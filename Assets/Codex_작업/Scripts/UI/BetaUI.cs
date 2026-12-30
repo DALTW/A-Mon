@@ -117,6 +117,7 @@ namespace AMon
             float scale=Math.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)/2,(Screen.height-900*scale)/2,0),Quaternion.identity,Vector3.one*scale);
             GUI.BeginGroup(new Rect(0,0,1600,900));
+            if(app.movie&&app.movie.Covers&&s==null){Movie();GUI.EndGroup();return;}
             if(s==null)Lobby();else if(stage)DrawComic();else if(app.skin)VideoTable();else Game();
             if(info)Help();
             else if(leave){
@@ -126,7 +127,20 @@ namespace AMon
                 if(Button(545,460,240,60,"계속하기",true,true,true))leave=false;
                 if(Button(815,460,240,60,"나가기",false,true,true))app.Back();
             }
+            if(app.movie&&app.movie.Active&&s==null)Movie();
             GUI.EndGroup();
+        }
+        // The opening movie, and the dissolve from its last frame to the lobby.
+        void Movie(){
+            var m=app.movie;var e=Event.current;var all=new Rect(0,0,1600,900);
+            Box(all,Fade(Color.black,m.Cover));
+            if(m.Frame)Pic(all,m.Frame,Fade(Color.white,m.Cover),ScaleMode.ScaleToFit);
+            if(!m.Covers||!m.canSkip)return;
+            if(Button(1404,828,170,48,"건너뛰기   →",false,true,true,null,18)||
+               e.type==EventType.KeyDown&&(e.keyCode==KeyCode.Escape||e.keyCode==KeyCode.Space||e.keyCode==KeyCode.Return)){
+                if(e.type==EventType.KeyDown)e.Use();
+                m.Skip();
+            }
         }
         void Panel(float x,float y,float w,float h,Color? c=null){
             Box(new Rect(x,y,w,h),dark,15);
@@ -167,7 +181,7 @@ namespace AMon
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
-            Label(90,812,560,40,stage?"B E T A      /      0 4 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
+            Label(90,812,560,40,stage?"B E T A      /      0 5 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
@@ -331,6 +345,7 @@ namespace AMon
             }
         }
         void Outcome(){
+            if(s.picking){PlainPicks();return;}
             float panelX=app.skin?1243:1150,width=app.skin?326:355;
             if(!stage){
                 Panel(panelX,600,width,141);

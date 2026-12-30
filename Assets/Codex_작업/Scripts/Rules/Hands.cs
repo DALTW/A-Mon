@@ -67,15 +67,10 @@ namespace AMon
             if(devils==0)return Rule.Angel;
             return angels==devils?Rule.Balance:angels>devils?Rule.Light:Rule.Dark;
         }
-        // Larger keys always win. Only Dark can exclude a seat entirely.
-        public static long Key(Rule mode,int suit,int[] cards,int[] board,int stack,out string label)
+        // Balance is decided by the cards the players choose, in Table. Larger keys always win. Only Dark can exclude a seat entirely.
+        public static long Key(Rule mode,int[] cards,int[] board,int stack,out string label)
         {
             bool angel=cards.Any(c=>Rank(c)==11),devil=cards.Any(c=>Rank(c)==0);
-            if(mode==Rule.Balance){
-                var n=cards.Where(c=>Number(c)&&c/12==suit).Select(Rank).DefaultIfEmpty(0).Max();
-                label=n==0?"해당 없음":Suits[suit]+" "+(n==1?"A":n.ToString());
-                return n;
-            }
             if(mode==Rule.Light||mode==Rule.Dark){
                 bool low=mode==Rule.Dark;
                 int a=Value(cards[0],low),b=Value(cards[1],low);

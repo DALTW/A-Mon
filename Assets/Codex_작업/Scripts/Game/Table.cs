@@ -40,6 +40,12 @@ namespace AMon
         public int[] board=Array.Empty<int>();
         public Step step;
         public int round,button,ante,actor=-1,price,raise=1,carry,pot,theme,suit,revision;
+        // Balance: the card drawn from the angels and devils in play. It decides the suit.
+        public int drawn=-1;
+        // Balance: every seat still in takes one of ten face-down cards, ace to ten of that suit.
+        // The table alone knows what lies where until all have chosen; values stay 0 until then.
+        public bool picking;
+        public int[] picks={-1,-1,-1,-1},values=new int[4];
         public Rule rule;
         public bool show,over;
         public string result="",detail="",news="";
@@ -56,6 +62,7 @@ namespace AMon
         readonly Random rng;
         readonly Stakes rules;
         readonly List<int> deck=new List<int>();
+        readonly int[] ten=Enumerable.Range(1,10).ToArray();
         public State s=new State();
         Seat[] P=>s.players;
         public Table(Stakes stakes,int humans,int seed){
@@ -77,6 +84,7 @@ namespace AMon
             s.round++;s.ante=rules.firstAnte+(s.round-1)/Math.Max(1,rules.handsPerIncrease)*rules.anteStep;
             s.pot=s.carry;s.carry=0;s.show=false;s.theme=0;s.news=s.detail=s.result="";
             s.board=Array.Empty<int>();s.step=Step.Discard;s.actor=-1;
+            s.picking=false;s.drawn=-1;s.picks=new[]{-1,-1,-1,-1};s.values=new int[4];
             deck.Clear();deck.AddRange(Enumerable.Range(0,48));
             for(int i=47;i>0;i--){int j=rng.Next(i+1);(deck[i],deck[j])=(deck[j],deck[i]);}
             foreach(var p in P){
@@ -91,7 +99,12 @@ namespace AMon
         public bool Input(int id,string cmd,int value=0){
             if(id<0||id>=4)return false;
             var p=P[id];
-            if(s.step==Step.Result){
+            if(s.picking){
+                if(s.actor!=id||cmd!="pick"||value<0||value>9||s.picks.Contains(value))return false;
+                // A new array, because earlier views still hold the old one.
+                s.picks=(int[])s.picks.Clone();s.picks[id]=value;
+                NextPick(id);
+            } else if(s.step==Step.Result){
                 if(id!=0||cmd!="next"||s.over)return false;
                 Deal();
             } else if(!s.Waiting(id))return false;
@@ -171,15 +184,42 @@ namespace AMon
             int extra=order[0].paid-order[1].paid;
             order[0].paid-=extra;order[0].chips+=extra;s.pot-=extra;
             var live=P.Where(p=>!p.folded).ToList();
-            var keys=new Dictionary<Seat,long>();
             if(show){
                 var special=live.SelectMany(p=>p.cards).Where(c=>!Number(c)).ToArray();
                 int na=special.Count(c=>Rank(c)==11);
                 s.rule=Mode(na,special.Length-na);
                 s.theme=s.rule==Rule.Normal||s.rule==Rule.Balance?0:na>special.Length-na?1:2;
-                s.suit=s.rule==Rule.Balance?special[rng.Next(special.Length)]/12:-1;
-                foreach(var p in live)keys[p]=Key(s.rule,s.suit,p.cards,s.board,p.chips,out p.hand);
-            }else keys[live[0]]=1;
+                s.drawn=s.rule==Rule.Balance?special[rng.Next(special.Length)]:-1;
+                s.suit=s.drawn<0?-1:s.drawn/12;
+                if(s.rule==Rule.Balance){
+                    for(int i=9;i>0;i--){int j=rng.Next(i+1);(ten[i],ten[j])=(ten[j],ten[i]);}
+                    s.picking=true;NextPick(s.button);
+                    return;
+                }
+            }
+            Settle();
+        }
+        // Choices go round from the left of the button. The pot is settled after the last one.
+        void NextPick(int after){
+            s.actor=-1;
+            for(int j=1;j<=4;j++){
+                int id=(after+j)%4;
+                if(!P[id].folded&&s.picks[id]<0){s.actor=id;return;}
+            }
+            s.picking=false;
+            s.values=s.picks.Select(i=>i<0?0:ten[i]).ToArray();
+            Settle();
+        }
+        void Settle(){
+            bool show=s.show;
+            var live=P.Where(p=>!p.folded).ToList();
+            var keys=new Dictionary<Seat,long>();
+            if(!show)keys[live[0]]=1;
+            else foreach(var p in live){
+                if(s.rule!=Rule.Balance){keys[p]=Key(s.rule,p.cards,s.board,p.chips,out p.hand);continue;}
+                int n=s.values[Array.IndexOf(P,p)];
+                keys[p]=n;p.hand=Suits[s.suit]+" "+(n==1?"A":n.ToString());
+            }
             int prev=0,old=s.pot-P.Sum(p=>p.paid);
             var notes=new List<string>();var transfers=new List<(Seat from,Seat to,int n)>();
             var wins=new HashSet<Seat>();
@@ -221,7 +261,10 @@ namespace AMon
         }
         public void Bot(int id){
             var p=P[id];
-            if(s.step==Step.Discard){
+            if(s.picking){
+                var free=Enumerable.Range(0,10).Where(i=>!s.picks.Contains(i)).ToArray();
+                Input(id,"pick",free[rng.Next(free.Length)]);
+            }else if(s.step==Step.Discard){
                 int strength(int c)=>!Number(c)?16:Rank(c)==1?11:Rank(c);
                 Input(id,"discard",Enumerable.Range(0,3).OrderBy(i=>strength(p.cards[i])+
                     (p.cards.Count(c=>Rank(c)==Rank(p.cards[i]))>1?12:0)).First());

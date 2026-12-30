@@ -172,7 +172,7 @@ namespace AMon
                 pos.y-=Mathf.Sin(t*Mathf.PI)*60+27*lift;
                 int id=VisibleCard(seat,k);
                 float twist=((seat==1?1:-1)*lift*10);
-                VCard(pos,w*(1+.19f*lift),id,angle*t+twist,accent,actor.folded?.3f:1,Mathf.Max(.035f,Mathf.Abs(2*f-1)));
+                VCard(pos,w*(1+.19f*lift),id,angle*t+twist,accent,actor.folded?.3f:Lent(id)?.16f:1,Mathf.Max(.035f,Mathf.Abs(2*f-1)));
                 if(!actor.folded&&n==2&&s.step>=Step.Gift&&t>=1&&f>=.99f){
                     var r=new Rect(dst.x-36,dst.y+w*(seat==2?.67f:.5f)-14,72,27);
                     Box(r,ink,5);Text(r,k==0?"공개":settled?"공개됨":"비밀",19,k==0?accent:gold,true);
@@ -237,7 +237,7 @@ namespace AMon
                 pos.y-=Mathf.Sin(a*Mathf.PI)*78+lift*54;
                 float rot=k*cfg.fanDegrees*(pick?1.47f:.48f)*a+lift*12;
                 bool hidden=a<.52f||(settled&&s.show&&i==1&&f<.5f&&!self.folded);
-                VCard(pos,w*(1+lift*.25f),hidden?-1:self.cards[i],rot,selected?Color.white:Tint(0),self.folded?.58f:1,Mathf.Max(.045f,Mathf.Abs(2*f-1)));
+                VCard(pos,w*(1+lift*.25f),hidden?-1:self.cards[i],rot,selected?Color.white:Tint(0),self.folded?.58f:Lent(self.cards[i])?.16f:1,Mathf.Max(.045f,Mathf.Abs(2*f-1)));
                 if(selected||s.step>=Step.Gift){
                     var r=new Rect(pos.x-46,pos.y+w*.67f-17,92,35);
                     Color c=selected||i==0?Tint(0):gold;
