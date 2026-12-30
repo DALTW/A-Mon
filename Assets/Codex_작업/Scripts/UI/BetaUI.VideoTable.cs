@@ -7,6 +7,8 @@ namespace AMon
         TableSkin look=>app.skin;
         bool settled=>s.step==Step.Result;
         Seat Relative(int seat)=>s.players[(me+seat)%4];
+        // A colour belongs to the character, so it stays the same in any seat and on every screen.
+        Color Tint(int seat)=>stage?stage.Accent(Relative(seat).avatar):look.SeatColor(seat);
         bool Current(int seat)=>s.Waiting((me+seat)%4);
         void Tilt(Vector2 p,float angle){
             Vector3 v=p;
@@ -44,10 +46,10 @@ namespace AMon
         }
         Vector2 Bank(int seat){
             switch(seat){
-                case 1:return cfg.leftSeat+new Vector2(11,176);
-                case 2:return cfg.farSeat+new Vector2(182,12);
-                case 3:return cfg.rightSeat+new Vector2(-11,165);
-                default:return cfg.handCenter+new Vector2(243,13);
+                case 1:return cfg.leftSeat+new Vector2(80,-167);
+                case 2:return cfg.farSeat+new Vector2(206,14);
+                case 3:return cfg.rightSeat+new Vector2(-69,180);
+                default:return cfg.handCenter+new Vector2(-300,-10);
             }
         }
         void Stacks(){
@@ -57,7 +59,7 @@ namespace AMon
                 var center=Bank(i);int count=Mathf.Clamp((n+34)/35,1,3);
                 for(int k=0;k<count;k++){
                     int depth=Mathf.Clamp((n+4*count-1)/(4*count)-k/2,1,11);
-                    Stack(center+new Vector2((k-(count-1)*.5f)*38,k==1?9:0),depth,36,i*2+k);
+                    Stack(center+new Vector2((k-(count-1)*.5f)*38*look.chipSize,k==1?9:0),depth,36,i*2+k);
                 }
             }
             int pot=stage?DisplayPot:s.pot;
@@ -114,7 +116,7 @@ namespace AMon
         void Opponent(int seat){
             Seat p=Relative(seat);bool far=seat==2;
             int count=s.step==Step.Discard?3:2;
-            float w=look.otherWidth;var c=look.SeatColor(seat);
+            float w=look.otherWidth;var c=Tint(seat);
             for(int k=0;k<count;k++){
                 int card=k<p.cards.Length?p.cards[k]:-1;
                 float dist=(k-(count-1)*.5f)*(w+8);
@@ -143,7 +145,7 @@ namespace AMon
                 float t=s.step==Step.Discard?Mathf.SmoothStep(0,1,(elapsed-.075f*(4+4*i))/app.dealDuration):1;
                 var target=cfg.handCenter+new Vector2(k*spacing,k*k*8-(selected?33:hover==i?15:0));
                 var pos=Vector2.Lerp(new Vector2(603,226),target,t);
-                if(t>0)VCard(pos,w,t<.6f?-1:self.cards[i],k*cfg.fanDegrees*t,selected?Color.white:look.SeatColor(0),self.folded?.63f:1);
+                if(t>0)VCard(pos,w,t<.6f?-1:self.cards[i],k*cfg.fanDegrees*t,selected?Color.white:Tint(0),self.folded?.63f:1);
                 if(selected||s.step>=Step.Gift){
                     var r=new Rect(pos.x-37,pos.y+w*.67f-15,74,28);
                     Color c=selected?mint:i==0?gold:rose;
@@ -193,7 +195,7 @@ namespace AMon
             }
         }
         void Ribbon(int seat){
-            int id=(me+seat)%4;var p=s.players[id];var c=look.SeatColor(seat);
+            int id=(me+seat)%4;var p=s.players[id];var c=Tint(seat);
             bool active=Betting?seat==betSeat:Current(seat)&&!settled;
             float x=276+265*seat,y=15;
             var rect=new Rect(x,y,252,84);
@@ -226,7 +228,7 @@ namespace AMon
             }
         }
         void Portrait(int seat,float x,float top){
-            var p=Relative(seat);var c=look.SeatColor(seat);
+            var p=Relative(seat);var c=Tint(seat);
             float h=seat==0?142:157;
             var name=new Rect(x-103,top+h-2,206,76);
             Bust(art.cast[p.avatar],x,top,h,509*cfg.portraitScale);

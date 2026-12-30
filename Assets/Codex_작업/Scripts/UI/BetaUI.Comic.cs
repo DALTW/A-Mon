@@ -14,8 +14,8 @@ namespace AMon
         string cutVerb;
         float cutStart=-100f,cutLength,discardTime=-100f,publicTime=-100f;
         float runoutStart,faceStart,mapStart,ruleStart,lossStart,winStart,finishAt;
-        float skipOffset,riverCue=-1;
-        bool riverHit;
+        float skipOffset,riverCue=-1,flipStart,pageStart;
+        bool riverHit,flipHeard,pageHeard;
         State beforeResult;
         int[] order=new int[4];
         static float Unit(float t)=>Mathf.Clamp01(t);
@@ -41,7 +41,7 @@ namespace AMon
             if(seqRound!=fresh.round||old==null){
                 ResetComic();seqRound=fresh.round;
             }
-            if(phase){skipOffset=0;runoutStart=0;riverCue=-1;riverHit=false;}
+            if(phase){skipOffset=0;runoutStart=0;riverCue=-1;riverHit=false;flipHeard=pageHeard=false;}
             if(old!=null&&old.round==fresh.round){
                 if(old.step<=Step.Reveal&&fresh.step>Step.Reveal)publicTime=time;
                 if(old.step==Step.Discard&&old.players[me].cards.Length==3&&fresh.players[me].cards.Length==2){
@@ -92,7 +92,13 @@ namespace AMon
                 mapStart=faceStart+n*stage.flipSeconds+.09f;
                 ruleStart=mapStart+(fresh.theme!=0&&stage.wipe?look.transition:0);
                 t=ruleStart+(app.useCutins&&stage.ruleCuts?stage.ruleSeconds:0);
-            }else faceStart=mapStart=ruleStart=t;
+                // The verdict covers the table, so the ranking card turns over after it.
+                flipStart=t;
+                if(fresh.theme==2&&stage.showRanks)t+=stage.rankFlip;
+                // Then the card turns to the page that explains this verdict.
+                pageStart=t;
+                if(PageFor(fresh.rule)&&stage.showRanks)t+=stage.rankPage;
+            }else faceStart=mapStart=ruleStart=flipStart=pageStart=t;
             lossStart=t;
             bool finals=app.useCutins&&fresh.over&&stage.finalCuts;
             if(finals)t+=stage.eliminationTime;
@@ -112,6 +118,14 @@ namespace AMon
             if(stage&&s!=null&&stage.slam&&riverCue>=0&&!riverHit&&clock>=riverCue){
                 riverHit=true;
                 if(skipOffset==0)app.Impact();
+            }
+            if(stage&&s!=null&&stage.showRanks&&RanksTurn&&!flipHeard&&clock>=flipStart){
+                flipHeard=true;
+                if(skipOffset==0&&stage.rankFlip>0)app.Impact();
+            }
+            if(stage&&s!=null&&stage.showRanks&&HasPage&&!pageHeard&&clock>=pageStart){
+                pageHeard=true;
+                if(skipOffset==0)app.DealSound();
             }
         }
         float CutRemaining=>app.useCutins&&cutActor>=0?Mathf.Max(0,cutStart+cutLength-time):0;
@@ -144,32 +158,24 @@ namespace AMon
         void DrawComic(){
             DrawPlayfield();
             var c=!canRead||s.theme!=2?gold:rose;
-            Panel(21,15,229,116,c);
+            Panel(14,15,360,64,c);
             string phase=opening?"카드 분배":phases[(int)s.step];
             if(settled)phase=!canRead?"쇼다운":s.show?Modes[(int)s.rule]+(s.suit>=0?" · "+Suits[s.suit]:""):"폴드 승리";
-            Label(23,22,225,34,Betting?phases[(int)betStreet]:phase,21,ivory,true);
-            Label(23,54,225,40,"팟   "+DisplayPot,29,gold,true);
-            Label(23,95,225,27,"제 "+s.round+"판     /     앤티 "+s.ante,16,fog);
-            var header=GUI.matrix;
-            if(RosterLift>0)GUI.matrix=header*Matrix4x4.Translate(new Vector3(0,-RosterLift,0));
-            for(int i=0;i<4;i++)Ribbon(i);
-            GUI.matrix=header;
-            if(Button(1351,15,224,47,"게임 방법",false,true,false,null,18))info=true;
-            if(Button(1351,73,224,47,"나가기",false,true,false,null,18))leave=true;
-            for(int seat=0;seat<4;seat++){
-                Vector2 p=seat<stage.portraits.Length?stage.portraits[seat]:
-                    new Vector2(seat<2?141:1459,seat==1||seat==2?205:505);
-                if(Betting&&(betSeat==1&&seat<2||betSeat==3&&seat>=2))
-                    p.y+=ReachWindow*(seat==1||seat==2?-36:34);
-                Portrait(seat,p.x,p.y);
-            }
+            Label(22,17,176,34,Betting?phases[(int)betStreet]:phase,21,ivory,true);
+            Label(22,48,176,25,"제 "+s.round+"판  /  앤티 "+s.ante,16,fog);
+            Label(204,23,164,46,"팟   "+DisplayPot,29,gold,true);
+            for(int i=0;i<4;i++)PlayerCard(i);
+            if(Button(1345,15,113,42,"게임 방법",false,true,false,null,17))info=true;
+            if(Button(1468,15,113,42,"나가기",false,true,false,null,17))leave=true;
+            if(stage.showRanks)RankPanel();
+            if(stage.seatTags)for(int i=0;i<4;i++)SeatTag(i);
             if(inCut)DuelPanel();
             else if(playingEnd)RevealPanel();
             Box(new Rect(0,766,1600,134),dark);Line(0,766,1600,gold);
             if(opening)IntroBar();
             else if(Betting)BetCaption();
             else if(playingEnd){
-                string caption=clock<runoutStart?"마지막 베팅":!s.show?"승부 결정":clock<faceStart?"쇼다운":clock<mapStart?"비밀 카드 공개":clock<ruleStart?"테이블 변화":Modes[(int)s.rule]+" 판정";
+                string caption=clock<runoutStart?"마지막 베팅":!s.show?"승부 결정":clock<faceStart?"쇼다운":clock<mapStart?"비밀 카드 공개":clock<ruleStart?"테이블 변화":HasPage&&stage.showRanks&&clock>=pageStart?Modes[(int)s.rule]+" 규칙":RanksTurn&&stage.showRanks&&clock>=flipStart?"족보 순서 반전":Modes[(int)s.rule]+" 판정";
                 if(clock>=lossStart)caption=clock>=winStart?"최종 우승":"탈락";
                 Label(260,781,1000,51,caption,25,ivory,true);
                 Box(new Rect(453,852,615,4),Fade(gold,.23f),2);

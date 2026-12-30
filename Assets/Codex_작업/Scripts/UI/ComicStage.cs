@@ -11,12 +11,19 @@ namespace AMon
         [InspectorName("한 바퀴 시간 (초)"),Range(.56f,1.3f)]public float throwPeriod=.79f;
         [InspectorName("카드 비행 시간 (초)"),Range(.24f,.6f)]public float flight=.42f;
         [InspectorName("아몬 크기"),Range(.78f,1.08f)]public float dealerSize=1;
-        [Header("플레이어 위치  /  나 · 왼쪽 · 맞은편 · 오른쪽")]
-        [InspectorName("초상화 상단 중심")] public Vector2[] portraits={
-            new Vector2(141,505),new Vector2(141,205),new Vector2(1459,205),new Vector2(1459,505)};
+        [Header("화면 배치  /  왼쪽 플레이어 칸과 가운데 테이블")]
+        [InspectorName("테이블만 자른 그림  /  기본 · 천사 · 악마")] public Texture2D[] cutTables=new Texture2D[3];
+        [InspectorName("테이블 그림자")] public Texture2D tableShadow;
+        [InspectorName("테이블 중심")] public Vector2 tableCenter=new Vector2(856,365);
+        [InspectorName("테이블 크기"),Range(.4f,1)] public float tableZoom=.77f;
+        [InspectorName("테이블 이름표")] public bool seatTags=true;
+        [InspectorName("첫 플레이어 칸 위치")] public Vector2 rosterCorner=new Vector2(14,91);
+        [InspectorName("플레이어 칸 간격"),Range(136,170)] public float rosterStep=153;
+        [InspectorName("얼굴 맞춤  /  카이 · 바론 · 미나 · 잭 (X 얼굴 중심, Y 전신 높이)")] public Vector2[] faces={
+            new Vector2(.58f,373),new Vector2(.35f,484),new Vector2(.45f,416),new Vector2(.415f,428)};
         [Header("01    승부 컷인  /  카이 · 바론 · 미나 · 잭")]
         [InspectorName("캐릭터 원화")] public Texture2D[] reactions=new Texture2D[4];
-        [InspectorName("캐릭터 강조색")] public Color[] accents={
+        [InspectorName("캐릭터 고유색 (모든 화면 공통)")] public Color[] accents={
             new Color32(92,243,190,255),new Color32(255,93,146,255),
             new Color32(124,193,255,255),new Color32(255,145,64,255)};
         [InspectorName("레이즈도 표시")] public bool raiseCuts=true;
@@ -44,6 +51,12 @@ namespace AMon
         [InspectorName("바론 · 강하게")]public BettingArm baron=new BettingArm(new Vector2(372,200),1.22f,-12,1.15f,84,1.03f);
         [InspectorName("미나 · 낮게")]public BettingArm mina=new BettingArm(new Vector2(395,179),1.13f,4,.88f,32,.45f);
         [InspectorName("잭 · 회전")]public BettingArm jack=new BettingArm(new Vector2(388,217),.98f,19,1.04f,107,1.66f);
+        [Header("06    족보표  /  내 족보는 캐릭터 강조색으로 표시")]
+        [InspectorName("족보표 표시")]public bool showRanks=true;
+        [InspectorName("족보표 위치와 크기")]public Rect rankArea=new Rect(1337,64,252,354);
+        [InspectorName("족보표 카드 그림")]public Texture2D rankCard;
+        [InspectorName("악마 맵 족보 반전 (초)"),Range(0,3)]public float rankFlip=1.6f;
+        [InspectorName("판 규칙으로 넘기기 (초)"),Range(0,1.5f)]public float rankPage=.6f;
         public BettingArm Arm(int avatar)=>avatar==0?kai:avatar==1?baron:avatar==2?mina:jack;
 
         public Color Accent(int avatar)=>avatar>=0&&avatar<accents.Length?accents[avatar]:Color.white;

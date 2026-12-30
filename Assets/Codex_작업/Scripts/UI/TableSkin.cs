@@ -21,7 +21,7 @@ namespace AMon
         [InspectorName("맵 전환 시간 (초)"),Range(.25f,2)] public float transition=.85f;
         [InspectorName("손 크기"),Range(.6f,1.4f)] public float handSize=1;
         [InspectorName("칩 크기"),Range(.6f,1.4f)] public float chipSize=1;
-        [InspectorName("상대 카드 너비"),Range(54,84)] public float otherWidth=73;
+        [InspectorName("상대 카드 너비"),Range(54,96)] public float otherWidth=73;
         [Header("좌석 강조색    /    나 · 왼쪽 · 맞은편 · 오른쪽")]
         [InspectorName("좌석 색상")]public Color[] seats={new Color32(83,240,192,255),new Color32(255,110,144,255),new Color32(111,177,255,255),new Color32(255,168,75,255)};
         public Texture2D Table(int theme)=>theme==1?angel:theme==2?devil:normal;

@@ -47,6 +47,20 @@ namespace AMon
             }
             return best;
         }
+        // Best category in any number of visible cards. Straights and flushes need five.
+        public static int Category(int[] cards)
+        {
+            if(cards.Length<5){
+                var n=cards.GroupBy(Rank).Select(g=>g.Count()).OrderByDescending(x=>x).ToArray();
+                return n.Length==0?0:n[0]==4?7:n[0]==3?3:n[0]==2?(n.Length>1&&n[1]==2?2:1):0;
+            }
+            int best=0;
+            for(int mask=0;mask<1<<cards.Length;mask++){
+                var five=cards.Where((_,i)=>(mask>>i&1)==1).ToArray();
+                if(five.Length==5)best=Math.Max(best,Five(five,false)>>20);
+            }
+            return best;
+        }
         public static Rule Mode(int angels,int devils)
         {
             if(angels==0)return devils==0?Rule.Normal:Rule.Reverse;

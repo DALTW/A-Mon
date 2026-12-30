@@ -49,7 +49,7 @@ namespace AMon
             betLength=arm.duration*(all?1.14f:1);
         }
         void BetCaption(){
-            var p=Relative(betSeat);var accent=look.SeatColor(betSeat);
+            var p=Relative(betSeat);var accent=Tint(betSeat);
             Label(220,782,1160,40,p.Name+"   ·   "+moveName,23,accent,true);
             Token(new Vector2(738,851),32);
             Label(763,825,126,50,betAmount+" 칩",26,ivory,true);
@@ -57,7 +57,8 @@ namespace AMon
         // These positions are also used by the static piles so the flight ends on a real top chip.
         static int PileCount(int pot)=>Mathf.Clamp((pot+5)/6,1,5);
         static int PileHeight(int pot,int piles)=>Mathf.Clamp((pot+piles*2-1)/(piles*2),1,10);
-        static Vector2 PileBase(int k,int count)=>new Vector2(800+36*(k-(count-1)*.5f),308+Mathf.Sin(k*4)*7);
+        static readonly Vector2 Pot=new Vector2(800,300);
+        Vector2 PileBase(int k,int count)=>Pot+new Vector2(36*look.chipSize*(k-(count-1)*.5f),Mathf.Sin(k*4)*7);
         Vector2 DropTarget(int offset){
             int count=PileCount(s.pot),level=PileHeight(s.pot,count)-1;
             int near=betSeat==1?0:betSeat==3?count-1:count/2;
@@ -69,8 +70,13 @@ namespace AMon
             return new Vector2(v.x*d.x-v.y*d.y,v.x*d.y+v.y*d.x);
         }
         Vector2 Edge(int seat)=>seat==0?Vector2.down:seat==1?Vector2.right:seat==2?Vector2.up:Vector2.left;
-        float ReachWindow=>Betting?Smooth(BetProgress/.21f)*Smooth((1-BetProgress)/.18f):0;
-        float RosterLift=>betSeat==2?ReachWindow*132:0;
+        // Where a sleeve leaves the picture, in table coordinates. The left one comes out from
+        // under the player cards, the others from the edge of the screen or the action bar.
+        float Exit(int seat){
+            var near=ToTable(new Vector2(stage.rosterCorner.x+300,0));
+            var far=ToTable(new Vector2(1600,766));
+            return seat==0?far.y:seat==1?near.x:seat==2?near.y:far.x;
+        }
         // GUI coordinates have +Y down. All motion is built in seat space, then the
         // fingers and the chips use the same wrist transform up to the release frame.
         void Gesture(float t,float size,out Vector2 wrist,out float angle,out Vector2 held){
@@ -78,7 +84,7 @@ namespace AMon
             Vector2 inward=Edge(betSeat);
             Vector2 across=new Vector2(-inward.y,inward.x);
             Vector2 bank=Bank(betSeat);
-            float baseline=betSeat==0?-32:betSeat==1?103:betSeat==2?220:264;
+            float baseline=betSeat==0?32:betSeat==1?103:betSeat==2?220:282;
             float wind=Smooth(t/.35f);
             float windBack=Smooth((t-.305f)/.105f);
             float push=Smooth((t-.405f)/.188f);
@@ -86,23 +92,24 @@ namespace AMon
             float angleBack=arm.snap*windBack;
             float turn=arm.snap*.45f*(1-wind)-angleBack+arm.snap*1.57f*push-arm.snap*.72f*Smooth((t-.598f)/.35f);
             angle=baseline+turn*(side?.32f:.67f);
-            var toCenter=(new Vector2(800,310)-bank).normalized;
+            var toCenter=(Pot-bank).normalized;
             float drive=betSeat==0?165:betSeat==2?98:144;
             var direction=(inward*.39f+toCenter*.61f).normalized;
-            float offscreen=side?(betSeat==1?bank.x:1600-bank.x):betSeat==0?766-bank.y:bank.y;
+            float offscreen=Mathf.Abs((side?bank.x:bank.y)-Exit(betSeat));
             float hide=offscreen+size*.4f;
             Vector2 marker=bank-inward*(hide*(1-wind)+hide*retract)
                 +direction*(drive*arm.reach*push*(1-retract)-18*windBack)
                 +across*(arm.snap*1.4f*Mathf.Sin(t*Mathf.PI*2)+20*retract);
-            // Bring the elbow through the open space between the two corner portraits.
-            if(side)marker.y+=Mathf.Lerp(468-bank.y,-19,wind*(1-retract));
+            // Left passes above that player's cards and right passes below, clear of both hands.
+            float elbow=bank.y+(betSeat==1?-52:52);
+            if(side)marker.y+=Mathf.Lerp(elbow-bank.y,0,wind*(1-retract));
             if(betSeat==2)marker.x+=39;
-            if(betSeat==0)marker.x+=16;
+            if(betSeat==0)marker.x-=16;
             Vector2 gripOffset=arm.pinch/1024f-WristUV;
             if(side){
-                // Aim the upper end of the sleeve between the portraits. Allow for
+                // Aim the upper end of the sleeve at the elbow. Allow for
                 // the thumb being left of the sleeve axis on every right hand.
-                Vector2 delta=marker-new Vector2(betSeat==1?141:1459,468);
+                Vector2 delta=marker-new Vector2(Exit(betSeat),elbow);
                 float span=Vector2.Dot(delta,inward);
                 float wanted=90+Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg
                     -Mathf.Asin(Mathf.Clamp(gripOffset.x*size/Mathf.Max(1,delta.magnitude),-.4f,.4f))*Mathf.Rad2Deg;
@@ -125,7 +132,7 @@ namespace AMon
             const float hem=.817f;
             Vector2 top=(Vector2)origin-WristUV*(size/magnify);
             var axis=Rotate(Vector2.up,angle);
-            float distance=betSeat==0?790-wrist.y:betSeat==1?wrist.x:betSeat==2?wrist.y:1600-wrist.x;
+            float distance=Mathf.Abs((betSeat==1||betSeat==3?wrist.x:wrist.y)-Exit(betSeat));
             float length=(distance+size*.17f)/Mathf.Max(.28f,Vector2.Dot(axis,-Edge(betSeat)));
             float extra=Mathf.Max(0,length-(1-WristUV.y)*size);
             size/=magnify;extra/=magnify;

@@ -329,17 +329,17 @@ MonoBehaviour:
     tableScale: 1
     feltLight: 0.94
     floorLight: 0.39
-    handCenter: {x: 800, y: 642}
-    boardCenter: {x: 800, y: 424}
-    handWidth: 115
-    boardWidth: 103
+    handCenter: {x: 799, y: 662}
+    boardCenter: {x: 799, y: 440}
+    handWidth: 136
+    boardWidth: 114
     fanDegrees: 8
     portraitScale: 1
     dealerCenter: {x: 1459, y: 605}
     dealerScale: 1
-    leftSeat: {x: 407, y: 398}
-    rightSeat: {x: 1193, y: 398}
-    farSeat: {x: 800, y: 194}
+    leftSeat: {x: 398, y: 452}
+    rightSeat: {x: 1199, y: 452}
+    farSeat: {x: 799, y: 180}
     koreanFont: Malgun Gothic
     titleFont: Georgia
   botDelay: 0.76
@@ -398,8 +398,8 @@ MonoBehaviour:
   useHands: 1
   transition: 1.24
   handSize: 1
-  chipSize: 1
-  otherWidth: 73
+  chipSize: 1.2
+  otherWidth: 86
   seats:
   - {r: 0.3254902, g: 0.9411765, b: 0.7529412, a: 1}
   - {r: 1, g: 0.43137255, b: 0.5647059, a: 1}
@@ -422,11 +422,21 @@ MonoBehaviour:
   throwPeriod: 0.79
   flight: 0.42
   dealerSize: 1
-  portraits:
-  - {x: 141, y: 505}
-  - {x: 141, y: 205}
-  - {x: 1459, y: 205}
-  - {x: 1459, y: 505}
+  cutTables:
+  - {fileID: 2800000, guid: 467e6e45efad4e14bf637e62e16b42ca, type: 3}
+  - {fileID: 2800000, guid: 63863ba6517b4634864d39ebc287e697, type: 3}
+  - {fileID: 2800000, guid: 1f9c3e80efa54368aa25dd2811bb292e, type: 3}
+  tableShadow: {fileID: 2800000, guid: 3ca8497d11b34575986e12f5706f4cec, type: 3}
+  tableCenter: {x: 856, y: 365}
+  tableZoom: 0.77
+  seatTags: 1
+  rosterCorner: {x: 14, y: 91}
+  rosterStep: 153
+  faces:
+  - {x: 0.58, y: 373}
+  - {x: 0.35, y: 484}
+  - {x: 0.45, y: 416}
+  - {x: 0.415, y: 428}
   reactions:
   - {fileID: 2800000, guid: e3d25b93bdc089244b10a0ac8f5272b8, type: 3}
   - {fileID: 2800000, guid: 7b07928216bc75c4c8ae4aac7d17c8f2, type: 3}
@@ -505,6 +515,16 @@ MonoBehaviour:
     lob: 107
     turns: 1.66
     scale: 1
+  showRanks: 1
+  rankArea:
+    serializedVersion: 2
+    x: 1337
+    y: 64
+    width: 252
+    height: 354
+  rankCard: {fileID: 2800000, guid: 77ca039b8f3686940a7197be768f3d9f, type: 3}
+  rankFlip: 1.6
+  rankPage: 0.6
 --- !u!1 &2091753466
 GameObject:
   m_ObjectHideFlags: 0

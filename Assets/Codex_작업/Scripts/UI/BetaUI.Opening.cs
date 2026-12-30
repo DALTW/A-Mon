@@ -33,7 +33,10 @@ namespace AMon
             float baseY=center.y+size*.5f;
             Color edge=Fade(sun,Raise);
             float sway=Mathf.Sin(Unit(cycle/3)*Mathf.PI*6);
-            Box(new Rect(0,130,1600,630),Fade(ink,.43f*Raise));
+            // Dim the whole room. IMGUI clips to 1600 x 900 in the current space, so leave the table's.
+            var close=GUI.matrix;GUI.matrix=canvas;
+            Box(new Rect(0,0,1600,766),Fade(ink,.43f*Raise));
+            GUI.matrix=close;
             // Draw a two-tone halo and rays behind the original six-frame sprite.
             Vector2 pivot=center-Vector2.up*23;
             float radius=size*.425f;
@@ -66,7 +69,7 @@ namespace AMon
             float eased=1-(1-f)*(1-f);
             Vector2 mid=(Fingertips+dest)*.5f+new Vector2(seat==3?110:-92,seat==2?-145:-105);
             Vector2 point=Vector2.Lerp(Vector2.Lerp(Fingertips,mid,eased),Vector2.Lerp(mid,dest,eased),eased);
-            var col=look.SeatColor(seat);
+            var col=Tint(seat);
             if(f<.8f){
                 var tangent=Vector2.Lerp(mid-Fingertips,dest-mid,eased).normalized;
                 var side=new Vector2(-tangent.y,tangent.x);

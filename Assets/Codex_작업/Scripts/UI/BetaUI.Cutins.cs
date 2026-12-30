@@ -63,7 +63,7 @@ namespace AMon
             var actor=s.players[cutActor];var col=stage.Accent(actor.avatar);
             bool pair=cutRival>=0;
             var left=pair?s.players[cutRival]:null;
-            Box(new Rect(0,132,1600,630),Fade(Color.black,.52f*alpha));
+            Box(new Rect(0,0,1600,766),Fade(Color.black,.52f*alpha));
             Tilt(Focus,-3.3f);
             float height=430*alpha;
             var panel=new Rect(-52,414-height*.5f,1704,height);
@@ -97,10 +97,11 @@ namespace AMon
             if(!s.show&&clock<lossStart)return;
             if(s.show&&clock<faceStart&&clock>=faceStart-.44f){
                 float f=Envelope((clock-faceStart+.44f)/.44f);
-                Box(new Rect(0,333,1600,153),Fade(ink,.83f*f));
-                Line(246,333,1108,Fade(gold,f));Line(246,485,1108,Fade(gold,f));
-                Outline(new Rect(0,346,1600,77),"쇼다운",51,Fade(sun,f));
-                Label(0,426,1600,42,"비밀 카드를 공개합니다",22,Fade(ivory,f),true);
+                float x=stage.tableCenter.x-468;
+                Box(new Rect(x,333,936,153),Fade(ink,.83f*f));
+                Line(x,333,936,Fade(gold,f));Line(x,485,936,Fade(gold,f));
+                Outline(new Rect(x,346,936,77),"쇼다운",51,Fade(sun,f));
+                Label(x,426,936,42,"비밀 카드를 공개합니다",22,Fade(ivory,f),true);
             }
             if(clock>=ruleStart&&clock<lossStart)RulePanel(Unit((clock-ruleStart)/stage.ruleSeconds));
             if(clock>=lossStart&&clock<finishAt)FinalPanel(clock>=winStart);
@@ -118,7 +119,7 @@ namespace AMon
             var accent=won?sun:rose;
             var pictures=won?stage.victories:stage.eliminations;
             float h=492*alpha,w=1680f/count;
-            Box(new Rect(0,127,1600,639),Fade(ink,.7f*alpha));
+            Box(new Rect(0,0,1600,766),Fade(ink,.7f*alpha));
             var saved=GUI.matrix;
             Tilt(Focus,won?-2.7f:2.7f);
             var panel=new Rect(-40,421-h/2,1680,h);
@@ -160,7 +161,7 @@ namespace AMon
             var c=light?sun:theme==2?rose:mint;
             float h=440*a;
             var save=GUI.matrix;
-            Box(new Rect(0,128,1600,635),Fade(ink,a*.5f));
+            Box(new Rect(0,0,1600,766),Fade(ink,a*.5f));
             Tilt(Focus,-3);
             var r=new Rect(-47,414-h/2,1694,h);
             BannerBorder(r,c);
