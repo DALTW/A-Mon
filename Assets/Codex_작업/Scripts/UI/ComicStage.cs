@@ -21,6 +21,28 @@ namespace AMon
         [InspectorName("플레이어 칸 간격"),Range(136,170)] public float rosterStep=153;
         [InspectorName("얼굴 맞춤  /  카이 · 바론 · 미나 · 잭 (X 얼굴 중심, Y 전신 높이)")] public Vector2[] faces={
             new Vector2(.58f,373),new Vector2(.35f,484),new Vector2(.45f,416),new Vector2(.415f,428)};
+        [Header("플레이어 정보 패널과 테이블 이름표")]
+        [InspectorName("패널 크기"),Range(.75f,1.12f)] public float panelScale=1;
+        [InspectorName("패널 이름 글자 크기"),Range(15,26)] public int panelNameSize=23;
+        [InspectorName("칩 수 글자 크기"),Range(18,29)] public int chipTextSize=27;
+        [InspectorName("칩과 베팅액 글자색")] public Color chipTextColor=new Color32(245,207,131,255);
+        [InspectorName("선택 중 글자색")] public Color selectedTextColor=new Color32(7,21,42,255);
+        [InspectorName("이름표 크기"),Range(.65f,1.25f)] public float tagScale=1;
+        [InspectorName("양옆 이름표 배율"),Range(.65f,1.1f)] public float sideTagScale=.89f;
+        [InspectorName("이름표 글자 크기"),Range(14,20)] public int tagTextSize=18;
+        [Tooltip("테이블 중심 기준으로 위치를 지정합니다. X는 오른쪽, Y는 아래쪽으로 커집니다.")]
+        [InspectorName("내 자리 이름표 위치")] public Vector2 localTagPos=new Vector2(0,412);
+        [InspectorName("왼쪽 이름표 위치")] public Vector2 leftTagPos=new Vector2(-537,15);
+        [InspectorName("맞은편 이름표 위치")] public Vector2 farTagPos=new Vector2(0,-356);
+        [InspectorName("오른쪽 이름표 위치")] public Vector2 rightTagPos=new Vector2(537,15);
+        [InspectorName("문양 시트  /  미나 · 잭 · 카이 · 바론")] public Texture2D crestAtlas;
+        [InspectorName("카이 · 에메랄드 날개")] public PlayerPlate kaiPlate=new PlayerPlate();
+        [InspectorName("바론 · 루비 왕관")] public PlayerPlate baronPlate=new PlayerPlate();
+        [InspectorName("미나 · 사파이어 별")] public PlayerPlate minaPlate=new PlayerPlate();
+        [InspectorName("잭 · 광대 모자")] public PlayerPlate jackPlate=new PlayerPlate();
+        public PlayerPlate Plate(int avatar)=>avatar==0?kaiPlate:avatar==1?baronPlate:avatar==2?minaPlate:jackPlate;
+        public Vector2 TagPosition(int seat)=>seat==0?localTagPos:seat==1?leftTagPos:seat==2?farTagPos:rightTagPos;
+
         [Header("01    승부 컷인  /  카이 · 바론 · 미나 · 잭")]
         [InspectorName("캐릭터 원화")] public Texture2D[] reactions=new Texture2D[4];
         [InspectorName("캐릭터 고유색 (모든 화면 공통)")] public Color[] accents={

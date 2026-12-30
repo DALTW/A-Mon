@@ -433,10 +433,51 @@ MonoBehaviour:
   rosterCorner: {x: 14, y: 91}
   rosterStep: 153
   faces:
-  - {x: 0.58, y: 373}
-  - {x: 0.35, y: 484}
-  - {x: 0.45, y: 416}
-  - {x: 0.415, y: 428}
+  - {x: 0.58, y: 370}
+  - {x: 0.35, y: 465}
+  - {x: 0.45, y: 418}
+  - {x: 0.415, y: 423}
+  panelScale: 1
+  panelNameSize: 23
+  chipTextSize: 27
+  chipTextColor: {r: 0.9607843, g: 0.8117647, b: 0.5137255, a: 1}
+  selectedTextColor: {r: 0.02745098, g: 0.08235294, b: 0.16470589, a: 1}
+  tagScale: 1
+  sideTagScale: 0.89
+  tagTextSize: 18
+  localTagPos: {x: 0, y: 412}
+  leftTagPos: {x: -537, y: 15}
+  farTagPos: {x: 0, y: -356}
+  rightTagPos: {x: 537, y: 15}
+  crestAtlas: {fileID: 2800000, guid: 4cd7a9af10478eb4a9d7e2156c971e21, type: 3}
+  kaiPlate:
+    normal: {fileID: 2800000, guid: 406d477e8d80556469792fbd990a5f75, type: 3}
+    active: {fileID: 2800000, guid: eba91350875c9b340bdeee60e59aa430, type: 3}
+    tag: {fileID: 2800000, guid: a074131769ec0574d9ad733e0d5f904e, type: 3}
+    localTag: {fileID: 2800000, guid: c1384224353f4174b814d09586bf466d, type: 3}
+    nameColor: {r: 1, g: 0.9529412, b: 0.8509804, a: 1}
+    textColor: {r: 0.4117647, g: 0.92156863, b: 0.73333335, a: 1}
+  baronPlate:
+    normal: {fileID: 2800000, guid: cfd5d7de30cd837489ce75998131ac05, type: 3}
+    active: {fileID: 2800000, guid: 5db6fde559ef2014ebda016781b08a0f, type: 3}
+    tag: {fileID: 2800000, guid: 54ae4e7c1a362524d83715faa143d148, type: 3}
+    localTag: {fileID: 2800000, guid: 93f6665c9d9af074eb46eae1e1ea055c, type: 3}
+    nameColor: {r: 1, g: 0.9529412, b: 0.8509804, a: 1}
+    textColor: {r: 1, g: 0.5686275, b: 0.6862745, a: 1}
+  minaPlate:
+    normal: {fileID: 2800000, guid: f0f06ff3fe9d0764ea4360612e5e11af, type: 3}
+    active: {fileID: 2800000, guid: 90489a7060a28294996ffad7d6fd73c3, type: 3}
+    tag: {fileID: 2800000, guid: 93e56a7bf5b93494f9dd890d47790058, type: 3}
+    localTag: {fileID: 2800000, guid: 8441ee92f4c38e248927a5dd732f668e, type: 3}
+    nameColor: {r: 1, g: 0.9529412, b: 0.8509804, a: 1}
+    textColor: {r: 0.56078434, g: 0.8352941, b: 1, a: 1}
+  jackPlate:
+    normal: {fileID: 2800000, guid: 7255a89f8c0b3e84983df3c956ad9a8d, type: 3}
+    active: {fileID: 2800000, guid: 216669139d63e324689e70d8dfbe1853, type: 3}
+    tag: {fileID: 2800000, guid: 0a7e8efba1567354989b6e3ba693572e, type: 3}
+    localTag: {fileID: 2800000, guid: 3c6ddb3530dcc96419edb6672fbea25f, type: 3}
+    nameColor: {r: 1, g: 0.9529412, b: 0.8509804, a: 1}
+    textColor: {r: 1, g: 0.7137255, b: 0.3254902, a: 1}
   reactions:
   - {fileID: 2800000, guid: e3d25b93bdc089244b10a0ac8f5272b8, type: 3}
   - {fileID: 2800000, guid: 7b07928216bc75c4c8ae4aac7d17c8f2, type: 3}

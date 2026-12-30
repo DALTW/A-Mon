@@ -3,6 +3,60 @@ using UnityEngine;
 
 namespace AMon.Editor
 {
+    [CustomEditor(typeof(ComicStage))]
+    public sealed class ComicStageInspector : UnityEditor.Editor
+    {
+        static readonly string[] panelFields={"rosterCorner","rosterStep","panelScale","panelNameSize","chipTextSize","chipTextColor","selectedTextColor","faces"};
+        static readonly string[] tagFields={"seatTags","tagScale","sideTagScale","tagTextSize","localTagPos","leftTagPos","farTagPos","rightTagPos"};
+        static readonly string[] artwork={"crestAtlas","kaiPlate","baronPlate","minaPlate","jackPlate"};
+        static readonly string[] parts={"normal","active","tag","localTag","nameColor","textColor"};
+        static readonly string[] otherFields=ExcludeRoster();
+        bool panels=true,tags=true,skins=true;
+
+        static string[] ExcludeRoster(){
+            var names=new System.Collections.Generic.List<string>{"m_Script"};
+            names.AddRange(panelFields);names.AddRange(tagFields);names.AddRange(artwork);
+            return names.ToArray();
+        }
+        static GUIContent Caption(System.Type type,string field,string hint){
+            var member=type.GetField(field);
+            var label=System.Attribute.GetCustomAttribute(member,typeof(InspectorNameAttribute)) as InspectorNameAttribute;
+            return new GUIContent(label?.displayName??field,hint);
+        }
+        void Section(string title,ref bool open,string[] fields){
+            open=EditorGUILayout.Foldout(open,title,true,EditorStyles.foldoutHeader);
+            if(!open)return;
+            using(new EditorGUI.IndentLevelScope()){
+                foreach(string key in fields){
+                    var prop=serializedObject.FindProperty(key);
+                    var caption=Caption(typeof(ComicStage),key,prop.tooltip);
+                    if(prop.propertyType!=SerializedPropertyType.Generic||prop.isArray){
+                        EditorGUILayout.PropertyField(prop,caption,true);
+                        continue;
+                    }
+                    prop.isExpanded=EditorGUILayout.Foldout(prop.isExpanded,caption,true);
+                    if(!prop.isExpanded)continue;
+                    using(new EditorGUI.IndentLevelScope()){
+                        foreach(var part in parts){
+                            var child=prop.FindPropertyRelative(part);
+                            EditorGUILayout.PropertyField(child,Caption(typeof(PlayerPlate),part,child.tooltip));
+                        }
+                    }
+                }
+            }
+        }
+        public override void OnInspectorGUI(){
+            serializedObject.Update();
+            using(new EditorGUI.DisabledScope(true))EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+            Section("왼쪽 플레이어 패널",ref panels,panelFields);
+            Section("테이블 이름표",ref tags,tagFields);
+            Section("캐릭터별 이미지와 글자색",ref skins,artwork);
+            EditorGUILayout.Space(6);
+            DrawPropertiesExcluding(serializedObject,otherFields);
+            serializedObject.ApplyModifiedProperties();
+        }
+    }
+
     [CustomEditor(typeof(AMonBeta))]
     public class BetaInspector:UnityEditor.Editor
     {
