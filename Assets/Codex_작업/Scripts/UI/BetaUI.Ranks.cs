@@ -95,12 +95,12 @@ namespace AMon
                 Box(new Rect(area.x-g,area.y-g,area.width+2*g,area.height+2*g),Fade(sun,.13f*holy),13+g);
             }
             var paper=Color.Lerp(Color.white,new Color(1,.86f,.80f),evil*.75f);
-            if(stage.rankCard)Pic(area,stage.rankCard,paper);
+            if(stage.rankCard)LongCard(area,stage.rankCard,paper);
             else Box(area,ivory*paper,13);
             if(page>=.5f){RulePage(area,c);GUI.matrix=matrix;return;}
             string heading=turn<.5f?"족보":s.rule==Rule.Dark?"악마 우세":"역족보";
-            Text(new Rect(area.x,area.y+area.height*.084f,area.width,area.height*.08f),heading,19,Fade(sun,Unit(Mathf.Abs(turn-.5f)*7)),true);
-            float top=area.y+area.height*.203f,row=area.height*.0662f,side=area.width*.066f;
+            Text(Plaque(area),heading,19,Fade(sun,Unit(Mathf.Abs(turn-.5f)*7)),true);
+            float top=ListTop(area),row=ListRow(area),side=area.width*.066f;
             float burst=1-Smooth((time-rankTime)/.7f);
             for(int i=1;i<Titles.Length;i++)Box(new Rect(area.x+side+4,top+i*row-.5f,area.width-2*side-8,1),Fade(goldLeaf,.34f));
             Rect hot=default;
@@ -145,12 +145,31 @@ namespace AMon
             Box(r,Color.Lerp(c,Color.white,.08f+.20f*pulse+.4f*burst),6);
             Box(r,Color.Lerp(deep,Color.black,.22f),6,1.6f);
         }
+        // The plaque and the corners keep their drawn size. Only the plain paper between them gets longer.
+        static float Print(Rect area)=>Mathf.Min(area.height,area.width*1.405f);
+        static Rect Plaque(Rect area)=>new Rect(area.x,area.y+Print(area)*.084f,area.width,Print(area)*.08f);
+        static float ListTop(Rect area)=>area.y+Print(area)*.207f;
+        static float ListRow(Rect area)=>(area.height-Print(area)*.372f)/10;
+        void LongCard(Rect area,Texture2D tex,Color tint){
+            float h=Print(area);const float head=.22f,foot=.18f;
+            if(area.height<=h+1){Pic(area,tex,tint);return;}
+            Slice(tex,new Rect(area.x,area.y+h*head-3,area.width,area.height-h*(head+foot)+6),new Rect(0,foot+.01f,1,.98f-head-foot),tint);
+            Slice(tex,new Rect(area.x,area.y,area.width,h*head),new Rect(0,1-head,1,head),tint);
+            Slice(tex,new Rect(area.x,area.yMax-h*foot,area.width,h*foot),new Rect(0,0,1,foot),tint);
+        }
         void Footnote(Rect area,string note){
             if(note=="")return;
-            Text(new Rect(area.x+area.width*.1f,area.y+area.height*.868f,area.width*.8f,area.height*.092f),note,12,wine,true);
+            Text(new Rect(area.x+area.width*.1f,area.yMax-Print(area)*.158f,area.width*.8f,Print(area)*.11f),note,13,wine,true);
         }
         void RankRow(Rect r,int rank,Color name,Color hint,bool bold)=>PageRow(r,Titles[rank],rankHints[rank],name,hint,bold);
         void PageRow(Rect r,string left,string right,Color name,Color hint,bool bold){
+            if(r.height>=36&&right!=""){
+                // A long card has room for the explanation under the name.
+                float mid=r.y+r.height*.5f;
+                Text(new Rect(r.x+10,mid-22,r.width-20,25),left,18,name,true,TextAnchor.MiddleLeft);
+                Text(new Rect(r.x+10,mid+1,r.width-20,18),right,13,hint,bold,TextAnchor.MiddleLeft);
+                return;
+            }
             Text(new Rect(r.x+8,r.y-1,r.width-16,r.height),left,16,name,bold,TextAnchor.MiddleLeft);
             Text(new Rect(r.x+8,r.y,r.width-16,r.height),right,12,hint,bold,TextAnchor.MiddleRight);
         }

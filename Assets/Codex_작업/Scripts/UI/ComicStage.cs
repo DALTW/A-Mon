@@ -53,7 +53,7 @@ namespace AMon
         [InspectorName("잭 · 회전")]public BettingArm jack=new BettingArm(new Vector2(388,217),.98f,19,1.04f,107,1.66f);
         [Header("06    족보표  /  내 족보는 캐릭터 강조색으로 표시")]
         [InspectorName("족보표 표시")]public bool showRanks=true;
-        [InspectorName("족보표 위치와 크기")]public Rect rankArea=new Rect(1337,64,252,354);
+        [InspectorName("족보표 위치와 크기")]public Rect rankArea=new Rect(1337,64,252,617);
         [InspectorName("족보표 카드 그림")]public Texture2D rankCard;
         [InspectorName("악마 맵 족보 반전 (초)"),Range(0,3)]public float rankFlip=1.6f;
         [InspectorName("판 규칙으로 넘기기 (초)"),Range(0,1.5f)]public float rankPage=.6f;

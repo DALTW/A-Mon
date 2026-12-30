@@ -46,10 +46,10 @@ namespace AMon
         }
         Vector2 Bank(int seat){
             switch(seat){
-                case 1:return cfg.leftSeat+new Vector2(80,-167);
-                case 2:return cfg.farSeat+new Vector2(206,14);
-                case 3:return cfg.rightSeat+new Vector2(-69,180);
-                default:return cfg.handCenter+new Vector2(-300,-10);
+                case 1:return cfg.leftSeat+new Vector2(44,-188);
+                case 2:return cfg.farSeat+new Vector2(206,-6);
+                case 3:return cfg.rightSeat+new Vector2(-24,196);
+                default:return cfg.handCenter+new Vector2(-306,4);
             }
         }
         void Stacks(){

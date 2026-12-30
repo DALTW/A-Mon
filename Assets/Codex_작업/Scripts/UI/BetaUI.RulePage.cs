@@ -16,12 +16,12 @@ namespace AMon
 
         void RulePage(Rect area,Color c){
             float burst=1-Smooth((clock-pageStart-stage.rankPage)/.7f);
-            Text(new Rect(area.x,area.y+area.height*.084f,area.width,area.height*.08f),Modes[(int)s.rule],19,sun,true);
+            Text(Plaque(area),Modes[(int)s.rule],19,sun,true);
             if(s.rule==Rule.Angel)AngelPage(area,c,burst);else CardPage(area,c,burst);
         }
         // Angel round: two pair or better from number cards, then the public and the secret angel.
         void AngelPage(Rect area,Color c,float burst){
-            float top=area.y+area.height*.203f,row=area.height*.0662f,side=area.width*.066f;
+            float top=ListTop(area),row=ListRow(area),side=area.width*.066f;
             int mine=-1;
             if(!self.folded){
                 int rank=System.Array.IndexOf(Titles,self.hand);
@@ -43,12 +43,13 @@ namespace AMon
         void CardPage(Rect area,Color c,float burst){
             bool dark=s.rule==Rule.Dark,balance=s.rule==Rule.Balance;
             var order=balance?balanceOrder:dark?darkOrder:lightOrder;
-            float side=area.width*.066f,x=area.x+side,w=area.width-2*side,y=area.y+area.height*.2f;
+            float side=area.width*.066f,x=area.x+side,w=area.width-2*side,y=area.y+Print(area)*.205f;
+            bool tall=area.height>Print(area)+100;
             string first=balance?"뽑힌 무늬   "+Suits[Mathf.Max(0,s.suit)]:dark?"악마가 없는 사람끼리":"개인 카드 2장 중";
             string second=balance?"가장 높은 숫자가 승리":dark?"가장 낮은 카드가 승리":"가장 높은 카드가 승리";
             Text(new Rect(x,y,w,22),first,15,print,true);
             Text(new Rect(x,y+21,w,24),second,17,wine,true);
-            int columns=balance?5:6;float gap=4,tw=(w-gap*(columns-1))/columns,th=27;
+            int columns=balance?5:tall?4:6;float gap=tall?6:4,tw=(w-gap*(columns-1))/columns,th=tall?balance?74:66:27;
             // The first of my cards decides the round, the second one only breaks ties.
             int main=-1,spare=-1;
             if(!self.folded&&self.cards.Length==2){
@@ -68,18 +69,18 @@ namespace AMon
                     Box(r,i==spare?Color.Lerp(c,Color.white,.55f):new Color32(255,252,243,255),5);
                     Box(r,i==spare?Deep(c):Fade(goldLeaf,barred?.35f:.8f),5,i==spare?2:1.2f);
                 }
-                Text(r,CardName(rank),rank==0||rank==11?13:17,pass==1||i==spare?ink:barred?Fade(wine,.5f):rank==0?wine:print,true);
+                Text(r,CardName(rank),rank==0||rank==11?tall?17:13:tall?24:17,pass==1||i==spare?ink:barred?Fade(wine,.5f):rank==0?wine:print,true);
                 if(barred)Box(new Rect(r.x+5,r.center.y-.8f,r.width-10,1.6f),Fade(wine,.8f));
             }
-            float line=y+52+2*(th+gap);
+            float line=y+52+(order.Length+columns-1)/columns*(th+gap);
             Text(new Rect(x,line-2,w,16),"왼쪽 위부터 강한 순서",11,Fade(print,.8f));
             var text=balance?balanceText:dark?darkText:lightText;
             for(int i=0;i<text.Length;i++){
-                float ly=line+17+i*18;
+                float ly=line+(tall?26+i*25:17+i*18);
                 Box(new Rect(x+7,ly+7,4,4),goldLeaf,2);
-                Text(new Rect(x+18,ly,w-20,18),text[i],13,print,false,TextAnchor.MiddleLeft);
+                Text(new Rect(x+18,ly,w-20,18),text[i],tall?14:13,print,false,TextAnchor.MiddleLeft);
             }
-            var mine=new Rect(x,area.y+area.height*.81f,w,24);
+            var mine=new Rect(x,area.yMax-Print(area)*(tall?.215f:.19f),w,tall?30:24);
             string result=self.folded?"폴드":balance?self.hand:main<0?"악마 제외":CardName(order[main])+(spare!=main?"  ·  "+CardName(order[spare]):"  2장");
             if(main>=0)Glow(mine,c,burst);
             else Box(mine,Fade(print,.45f),6,1.2f);

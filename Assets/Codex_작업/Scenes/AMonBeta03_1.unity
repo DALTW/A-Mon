@@ -521,7 +521,7 @@ MonoBehaviour:
     x: 1337
     y: 64
     width: 252
-    height: 354
+    height: 617
   rankCard: {fileID: 2800000, guid: 77ca039b8f3686940a7197be768f3d9f, type: 3}
   rankFlip: 1.6
   rankPage: 0.6

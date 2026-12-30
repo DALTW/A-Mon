@@ -70,56 +70,49 @@ namespace AMon
             return new Vector2(v.x*d.x-v.y*d.y,v.x*d.y+v.y*d.x);
         }
         Vector2 Edge(int seat)=>seat==0?Vector2.down:seat==1?Vector2.right:seat==2?Vector2.up:Vector2.left;
-        // Where a sleeve leaves the picture, in table coordinates. The left one comes out from
-        // under the player cards, the others from the edge of the screen or the action bar.
+        // The arm is drawn at the length of the artwork, so its cut end has to stay under something:
+        // the player cards, the ranking card, the action bar or the top of the screen.
+        bool Sheltered=>stage.showRanks&&stage.rankArea.yMax>=ToScreen(Bank(3)).y+130;
         float Exit(int seat){
-            var near=ToTable(new Vector2(stage.rosterCorner.x+300,0));
-            var far=ToTable(new Vector2(1600,766));
+            var near=ToTable(new Vector2(stage.rosterCorner.x+360,0));
+            var far=ToTable(new Vector2(Sheltered?stage.rankArea.x:1600,766));
             return seat==0?far.y:seat==1?near.x:seat==2?near.y:far.x;
         }
-        // GUI coordinates have +Y down. All motion is built in seat space, then the
-        // fingers and the chips use the same wrist transform up to the release frame.
+        // How far a point is past that edge.
+        float Under(int seat,Vector2 p)=>seat==0?p.y-Exit(0):seat==1?Exit(1)-p.x:seat==2?Exit(2)-p.y:p.x-Exit(3);
+        // My own arm is nearest to the camera.
+        static float ArmSize(int seat)=>seat==0?427*1.25f:seat==2?344*1.15f:391*1.12f;
+        // Resting direction of the hand: 0 is up, 90 right, 180 down, 270 left.
+        static float Lean(int seat)=>seat==0?13:seat==1?81:seat==2?189:277;
+        // The arm is one rigid piece. It slides along its own length and swings from the hidden
+        // elbow, and the fingers and the chips use the same wrist up to the release frame.
         void Gesture(float t,float size,out Vector2 wrist,out float angle,out Vector2 held){
-            bool side=betSeat==1||betSeat==3;
-            Vector2 inward=Edge(betSeat);
-            Vector2 across=new Vector2(-inward.y,inward.x);
-            Vector2 bank=Bank(betSeat);
-            float baseline=betSeat==0?32:betSeat==1?103:betSeat==2?220:282;
-            float wind=Smooth(t/.35f);
-            float windBack=Smooth((t-.305f)/.105f);
-            float push=Smooth((t-.405f)/.188f);
-            float retract=Smooth((t-.718f)/.282f);
-            float angleBack=arm.snap*windBack;
-            float turn=arm.snap*.45f*(1-wind)-angleBack+arm.snap*1.57f*push-arm.snap*.72f*Smooth((t-.598f)/.35f);
-            angle=baseline+turn*(side?.32f:.67f);
-            var toCenter=(Pot-bank).normalized;
-            float drive=betSeat==0?165:betSeat==2?98:144;
-            var direction=(inward*.39f+toCenter*.61f).normalized;
-            float offscreen=Mathf.Abs((side?bank.x:bank.y)-Exit(betSeat));
-            float hide=offscreen+size*.4f;
-            Vector2 marker=bank-inward*(hide*(1-wind)+hide*retract)
-                +direction*(drive*arm.reach*push*(1-retract)-18*windBack)
-                +across*(arm.snap*1.4f*Mathf.Sin(t*Mathf.PI*2)+20*retract);
-            // Left passes above that player's cards and right passes below, clear of both hands.
-            float elbow=bank.y+(betSeat==1?-52:52);
-            if(side)marker.y+=Mathf.Lerp(elbow-bank.y,0,wind*(1-retract));
-            if(betSeat==2)marker.x+=39;
-            if(betSeat==0)marker.x-=16;
-            Vector2 gripOffset=arm.pinch/1024f-WristUV;
-            if(side){
-                // Aim the upper end of the sleeve at the elbow. Allow for
-                // the thumb being left of the sleeve axis on every right hand.
-                Vector2 delta=marker-new Vector2(Exit(betSeat),elbow);
-                float span=Vector2.Dot(delta,inward);
-                float wanted=90+Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg
-                    -Mathf.Asin(Mathf.Clamp(gripOffset.x*size/Mathf.Max(1,delta.magnitude),-.4f,.4f))*Mathf.Rad2Deg;
-                angle=Mathf.LerpAngle(angle,wanted,.72f*Smooth((span-32)/152f));
-            }
-            wrist=marker-Rotate(gripOffset*size,angle);
-            held=marker;
+            float lean=Lean(betSeat);
+            Vector2 bank=Bank(betSeat),grip=arm.pinch/1024f-WristUV,hem=new Vector2(0,1-WristUV.y);
+            Vector2 axis=Rotate(Vector2.up,lean);
+            float along=Mathf.Max(.5f,Vector2.Dot(axis,-Edge(betSeat)));
+            Vector2 elbow=bank+Rotate((hem-grip)*size,lean);
+            float enter=Smooth(t/.34f),back=Smooth((t-.31f)/.11f),push=Smooth((t-.405f)/.17f),leave=Smooth((t-.69f)/.31f);
+            float held01=push*(1-leave);
+            float spare=Under(betSeat,elbow)/along-size*.13f*Mathf.Sqrt(1-along*along)/along-10;
+            float drive=Mathf.Clamp(spare,0,84*arm.reach);
+            float hide=-Under(betSeat,bank)/along+size*.25f;
+            elbow+=axis*(hide*(1-enter)+hide*leave+15*back*(1-push)-drive*held01);
+            // Small enough to stay off this player's own cards.
+            float swing=betSeat==0?.6f:betSeat==1?-.2f:betSeat==2?.35f:.45f;
+            angle=lean+swing*(-6*(1-enter)-4.5f*back*(1-push)+(6.5f+Mathf.Abs(arm.snap)*.22f)*held01-5*leave);
+            wrist=elbow-Rotate(hem*size,angle);
+            held=wrist+Rotate(grip*size,angle);
         }
         void DrawSleeve(Texture2D tex,Vector2 wrist,float angle,float size,Vector2 shift,Color tint){
             var matrix=GUI.matrix;
+            var axis=Rotate(Vector2.up,angle);
+            float along=Mathf.Max(.4f,Vector2.Dot(axis,-Edge(betSeat)));
+            float under=Under(betSeat,wrist+axis*((1-WristUV.y)*size));
+            // Nothing is drawn far beyond the edge, so the sleeve never shows on the other side of a panel.
+            // The action bar is slightly transparent, so my own arm stops right below its top edge.
+            float keep=1-Mathf.Max(0,under-(betSeat==0?34:120))/along/size;
+            if(keep<=.02f)return;
             wrist+=shift;
             // Rotate a local canvas inside the GUI clip, not a long vertical
             // rectangle which IMGUI would trim before rotating at the left/right seats.
@@ -127,23 +120,21 @@ namespace AMon
             Vector3 origin=new Vector3(800,292,0);
             GUI.matrix=matrix*Matrix4x4.TRS(wrist,Quaternion.Euler(0,0,angle),Vector3.one*magnify)
                 *Matrix4x4.Translate(-origin);
-            // Keep fingers, wrist and gold cuff at native proportions. Continue
-            // only the cloth below the cuff to the off-screen elbow.
-            const float hem=.817f;
             Vector2 top=(Vector2)origin-WristUV*(size/magnify);
-            var axis=Rotate(Vector2.up,angle);
-            float distance=Mathf.Abs((betSeat==1||betSeat==3?wrist.x:wrist.y)-Exit(betSeat));
-            float length=(distance+size*.17f)/Mathf.Max(.28f,Vector2.Dot(axis,-Edge(betSeat)));
-            float extra=Mathf.Max(0,length-(1-WristUV.y)*size);
+            // Only a seat without a panel (ranking card turned off) still needs more cloth.
+            float extra=Mathf.Max(0,30-under)/along;
+            if(under>0)extra=0;
             size/=magnify;extra/=magnify;
-            Slice(tex,new Rect(top.x,top.y+size*hem-1,size,(1-hem)*size+extra+1),
-                new Rect(0,0,1,1-hem),tint);
-            Slice(tex,new Rect(top.x,top.y,size,size*hem),new Rect(0,1-hem,1,hem),tint);
+            const float hem=.817f;
+            if(extra>0){
+                Slice(tex,new Rect(top.x,top.y+size*hem-1,size,(1-hem)*size+extra+1),new Rect(0,0,1,1-hem),tint);
+                Slice(tex,new Rect(top.x,top.y,size,size*hem),new Rect(0,1-hem,1,hem),tint);
+            }else Slice(tex,new Rect(top.x,top.y,size,size*keep),new Rect(0,1-keep,1,keep),tint);
             GUI.matrix=matrix;
         }
         void DrawBet(){
             float t=Unit(BetProgress);
-            float size=(betSeat==2?344:betSeat==0?427:391)*arm.scale*look.handSize;
+            float size=ArmSize(betSeat)*arm.scale*look.handSize;
             Gesture(t,size,out var wrist,out float angle,out var held);
             float power=Smooth((t-.36f)/.18f);
             float shadowHeight=power*(1-Smooth((t-.57f)/.3f));
