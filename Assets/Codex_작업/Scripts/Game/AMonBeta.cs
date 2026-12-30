@@ -42,6 +42,8 @@ namespace AMon
         [Range(.12f,2.5f)]public float botDelay=.76f;
         [Range(.1f,1f)]public float dealDuration=.37f;
         [Range(0,1)]public float soundVolume=.32f;
+        [Tooltip("베팅한 칩이 테이블에 떨어질 때 나는 소리입니다. 비우면 기본 소리를 씁니다.")]
+        public AudioClip chipToss;
         public bool useCutins=true;
         [Range(.3f,2)]public float cutinSeconds=.8f;
         [Header("05    온라인    /    Supabase")]
@@ -55,6 +57,7 @@ namespace AMon
         [NonSerialized]public State state;
         [NonSerialized]public TableSkin skin;
         [NonSerialized]public OpeningMovie movie;
+        [NonSerialized]public string credit="";
         [NonSerialized]public int lastPayer=-1,previousBoard;
         [NonSerialized]public Room room;
         [NonSerialized]public Stakes live;
@@ -68,10 +71,12 @@ namespace AMon
         AudioSource audioOut;
         AudioClip tap,coin;
         bool wasBackground;
+        internal bool Balancing=>state!=null&&ui!=null&&ui.Balancing;
         public bool Host=>room==null||room.Host;
         void Awake(){
             wasBackground=Application.runInBackground;Application.runInBackground=true;
             skin=GetComponent<TableSkin>();movie=GetComponent<OpeningMovie>();
+            var music=GetComponent<Music>();if(music&&music.enabled)credit=Music.Credit;
             if(!skin||!skin.enabled||!skin.normal){skin=null;table=new CasinoTable(tableCamera,surface);}
             else {tableCamera.clearFlags=CameraClearFlags.SolidColor;tableCamera.backgroundColor=new Color(.037f,.025f,.043f);}
             ui=new BetaUI(this);
@@ -144,7 +149,7 @@ namespace AMon
             State prior=state;
             state=fresh;
             ui.Observe(prior,fresh,phase);
-            if((phase||paid)&&!ui.SyncCoin)audioOut.PlayOneShot(paid?coin:tap,soundVolume);
+            if((phase||paid)&&!ui.SyncCoin)audioOut.PlayOneShot(paid?Toss:tap,soundVolume);
             next=acted+Mathf.Max(state.step<=Step.Gift?.18f:botDelay,ui.ReadTime());
             ui.Refresh();
         }
@@ -166,7 +171,8 @@ namespace AMon
             table?.Set(state,art,layout);
         }
         internal void DealSound()=>audioOut.PlayOneShot(tap,soundVolume);
-        internal void ChipSound()=>audioOut.PlayOneShot(coin,soundVolume);
+        AudioClip Toss=>chipToss?chipToss:coin;
+        internal void ChipSound()=>audioOut.PlayOneShot(Toss,soundVolume);
         internal void Impact(){DealSound();audioOut.PlayOneShot(coin,soundVolume*.55f);}
         void OnGUI(){if(ui!=null)ui.Draw();}
         void OnDestroy(){

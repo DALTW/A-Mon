@@ -17,6 +17,8 @@ namespace AMon
         readonly int[] pickSeat=new int[4];
         int pickCount,pickCue;
 
+        // From the draw of the suit until the winner has been shown.
+        public bool Balancing=>stage?HasPick&&clock>=lotStart&&(s.picking||clock<pickEnd):s.picking;
         bool HasPick=>stage&&settled&&s.show&&s.rule==Rule.Balance&&pickCount>0;
         bool inPick=>HasPick&&clock>=pickStart&&clock<pickEnd;
         // The seat that is choosing on screen, or -1.

@@ -7,6 +7,7 @@
 ## beta05-1에서 바뀐 점
 
 - LAN 대신 방 코드로 접속하는 온라인 대전이 들어갔습니다. 와이파이가 달라도 함께 플레이할 수 있습니다.
+- 로비, 게임 테이블, 균형 승부에 각각 배경음악이 나옵니다.
 - 로비에 들어가기 전에 오프닝 영상이 나옵니다.
 - 균형 판의 승부가 바뀌었습니다. 아몬이 무늬를 뽑으면 그 무늬의 A부터 10까지 10장 중 한 장씩 직접 고르고, 가장 높은 숫자를 뽑은 사람이 이깁니다.
 - 네 캐릭터 그림에 남아 있던 배경을 지웠습니다.
@@ -89,6 +90,7 @@
 | --- | --- |
 | AMon Beta 05 온라인 | Supabase 주소와 공개 키. secret 키는 넣지 않습니다. |
 | Opening Movie | 오프닝 영상 |
+| Music | 장면별 배경음악, 음량, 곡이 바뀌는 시간 |
 | Comic Stage 상단 | 플레이어 패널과 테이블 이름표의 위치, 크기, 그림, 글자색 |
 | Comic Stage 07 균형 추첨 | 추첨 연출 사용, 추첨 시간, 카드 크기 |
 | Comic Stage 08 균형 승부 | 카드를 펼치고 섞는 시간, AI가 고르는 시간, 공개 간격, 승자 표시 시간 |
@@ -97,7 +99,15 @@
 
 ## 음악과 효과음
 
-오프닝 음악은 Kevin MacLeod의 "Deadly Roulette"(incompetech.com)이며 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 사용합니다. 오프닝 효과음은 ElevenLabs로 만들었습니다.
+음악은 모두 Kevin MacLeod(incompetech.com)의 곡이며 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 라이선스로 사용합니다. 배경음악은 반복 재생용으로 앞뒤 무음을 자르고 음량을 맞췄습니다. 게임 로비 아래에도 출처를 표시합니다.
+
+| 장면 | 곡 |
+| --- | --- |
+| 오프닝, 로비 | "Deadly Roulette" |
+| 게임 테이블 | "Bass Walker" |
+| 균형 승부 | "Dances and Dames" |
+
+오프닝 효과음은 ElevenLabs로 만들었습니다. 칩을 던지는 소리는 [Kenney Casino Audio](https://kenney.nl/assets/casino-audio)(CC0)입니다.
 
 ## 빌드
 
