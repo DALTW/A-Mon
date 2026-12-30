@@ -167,7 +167,7 @@ namespace AMon
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
-            Label(90,812,560,40,stage?"B E T A      /      0 3 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
+            Label(90,812,560,40,stage?"B E T A      /      0 4 - 1":app.skin?"B E T A      /      0 . 2":"B E T A      /      0 . 1",16,fog,true);
             if(Button(1440,805,118,50,"종료",false,true,false,null,18)){
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;

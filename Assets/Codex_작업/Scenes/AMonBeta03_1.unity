@@ -224,7 +224,7 @@ GameObject:
   - component: {fileID: 1432851170}
   - component: {fileID: 1432851171}
   m_Layer: 0
-  m_Name: A-Mon  |  Beta03-1
+  m_Name: A-Mon  |  Beta04-1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

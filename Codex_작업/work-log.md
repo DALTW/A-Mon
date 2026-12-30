@@ -226,3 +226,7 @@ Create ONE production-ready 2D anime sprite sheet for a Unity card dealing anima
 
 - **사용자 요청 · 버전을 푸시할 때마다 그 버전의 화면을 넣어 README를 새로 쓰고 함께 푸시한다.** beta04-1은 README가 beta03-1 내용 그대로여서 새로 작성했다.
 - 화면 7장은 [Preview/Beta04-1](Preview/Beta04-1)에 있다. 에디터 플레이 모드에서 진행한 일반 진행, 천사 판, 역족보 판과 게임 방법 창을 찍었다. 빌드는 하지 않았다.
+
+### 2026-12-30 · 버전 표시를 04-1로 변경
+
+- AMonBeta03_1 씬의 Hierarchy 이름을 `A-Mon  |  Beta04-1`로, 로비 아래의 버전 표시를 `BETA / 04-1`로 바꿨다. README의 이름도 맞췄다. 씬 파일 이름은 그대로 두었다. 로비 화면에서 확인했다. 빌드, 커밋, 푸시는 하지 않았다.
