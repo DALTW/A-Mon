@@ -1,13 +1,15 @@
 using System;
 using System.Text;
 using System.Linq;
-using System.Net;
-using System.Net.Sockets;
+using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using UnityEngine;
 
 namespace AMon
 {
+    // Its message is shown to the player as it is.
+    public sealed class RoomException : Exception{public RoomException(string text):base(text){}}
     // The host alone shuffles, validates moves and settles. Each peer gets a private view.
     public sealed class Room : IDisposable
     {
@@ -18,50 +20,127 @@ namespace AMon
             public State view;
             public Stakes rules;
         }
+        // One player reached through the relay, on a topic only that player and the host use.
+        // Lines starting with ~ keep the link alive and repair a lost table state.
         class Peer
         {
-            public TcpClient socket;
-            public byte[] buffer=new byte[32768];
-            public int length;
-            public Peer(TcpClient client){socket=client;socket.NoDelay=true;socket.SendTimeout=500;}
+            const float Ping=5,Silence=25;
+            public readonly string topic;
+            readonly Relay relay;readonly Seal seal;readonly bool host;
+            readonly Queue<string> inbox=new Queue<string>();
+            string last;int number;
+            float heard=Time.realtimeSinceStartup,ping;
+            public bool Met{get;private set;}
+            public Peer(Relay relay,string topic,byte[] secret,bool host){
+                this.relay=relay;this.topic=topic;this.host=host;seal=new Seal(secret,host);relay.Join(topic);
+            }
+            void Post(string text)=>relay.Send(topic,"x","",seal.Close(text));
             public void Write(string msg){
-                var b=Encoding.UTF8.GetBytes(msg+"\n");
-                socket.GetStream().Write(b,0,b.Length);
+                if(host){last=msg;number++;Post(number+" "+msg);}
+                else Post(msg);
+            }
+            public void Receive(string text){
+                text=seal.Open(text);if(text==null)return;
+                heard=Time.realtimeSinceStartup;inbox.Enqueue(text);
             }
             public void Read(Action<string> onLine){
-                var s=socket.Client;
-                if(!s.Poll(0,SelectMode.SelectRead))return;
-                int n=s.Receive(buffer,length,buffer.Length-length,SocketFlags.None);
-                if(n==0)throw new System.IO.IOException();
-                length+=n;int start=0;
-                for(int i=0;i<length;i++)if(buffer[i]==10){
-                    onLine(Encoding.UTF8.GetString(buffer,start,i-start));start=i+1;
+                float now=Time.realtimeSinceStartup;
+                while(inbox.Count>0){
+                    string text=inbox.Dequeue();
+                    if(text=="~bye")throw new System.IO.IOException();
+                    if(host){
+                        if(text=="~ping")Post("~pong "+number);
+                        else if(text=="~again"){if(last!=null)Post(number+" "+last);}
+                        else onLine(text);
+                    }else if(text.StartsWith("~pong ")){
+                        if(text.Substring(6)!=number.ToString())Post("~again");
+                    }else{
+                        int gap=text.IndexOf(' ');number=int.Parse(text.Substring(0,gap));Met=true;
+                        onLine(text.Substring(gap+1));
+                    }
                 }
-                Array.Copy(buffer,start,buffer,0,length-start);
-                length-=start;
-                if(length==buffer.Length)throw new System.IO.IOException();
+                if(now-heard>Silence)throw new System.IO.IOException();
+                if(!host&&Met&&now>ping){ping=now+Ping;Post("~ping");}
             }
+            public void Close(){Post("~bye");relay.Leave(topic);}
         }
-        TcpListener server;
-        TcpClient pending;
-        Task connecting;
         float deadline;
         readonly Peer[] seats=new Peer[4];
-        public bool Host=>server!=null;
+        const string Letters="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        Relay relay;
+        bool hosting;
+        string lobby,visit,knock;
+        float retry;
+        Task<RSACryptoServiceProvider> keys;
+        public bool Ready=>hosting?relay.Joined(lobby)&&keys.IsCompleted:Met;
+        bool Met=>seats[0]!=null&&seats[0].Met;
+        public bool Host=>hosting;
         public int Count=>1+seats.Skip(1).Count(p=>p!=null);
         public bool Human(int i)=>i==0||seats[i]!=null;
         public bool updated;
         public string address;
-        public void Open(int port){
-            server=new TcpListener(IPAddress.Any,port);server.Start(4);
-            address=string.Join(" / ",Dns.GetHostAddresses(Dns.GetHostName())
-              .Where(ip=>ip.AddressFamily==AddressFamily.InterNetwork&&!IPAddress.IsLoopback(ip)).Select(ip=>ip.ToString()));
+        static Relay Dial(string url,string key){
+            if(string.IsNullOrWhiteSpace(url)||string.IsNullOrWhiteSpace(key))throw new RoomException("온라인 서버가 아직 설정되지 않았습니다.");
+            return new Relay(url,key);
         }
-        public void Join(string ip,int port){
-            var a=IPAddress.Parse(ip.Trim());
-            if(a.AddressFamily!=AddressFamily.InterNetwork)throw new FormatException();
-            pending=new TcpClient();connecting=pending.ConnectAsync(a,port);
-            deadline=Time.realtimeSinceStartup+7;
+        static string Hex(byte[] b)=>BitConverter.ToString(b).Replace("-","").ToLowerInvariant();
+        public void Open(string url,string key){
+            relay=Dial(url,key);hosting=true;
+            address=new string(Seal.Random(6).Select(b=>Letters[b%Letters.Length]).ToArray());
+            keys=Task.Run(()=>{var r=new RSACryptoServiceProvider(2048);r.ExportParameters(false);return r;});
+            relay.Join(lobby="realtime:amon-"+address);
+            deadline=Time.realtimeSinceStartup+15;
+        }
+        public void Join(string url,string key,string code){
+            code=(code??"").Trim().ToUpperInvariant();
+            if(code.Length!=6||code.Any(c=>Letters.IndexOf(c)<0))throw new RoomException("방 코드 6자리를 확인하세요.");
+            relay=Dial(url,key);address=code;visit=Hex(Seal.Random(8));
+            relay.Join(lobby="realtime:amon-"+code);
+            deadline=Time.realtimeSinceStartup+15;
+        }
+        // Meeting a room: "hi" asks for the host's public key, "key" brings it, and "join" returns
+        // a fresh secret and a private topic that only the host can read. "no" refuses.
+        void Greet(string topic,Relay.Note m,Table game){
+            var peer=seats.FirstOrDefault(p=>p?.topic==topic);
+            if(peer!=null){if(m.k=="x")peer.Receive(m.d);return;}
+            if(topic!=lobby)return;
+            if(hosting){
+                if(!keys.IsCompleted||m.n==null||m.n.Length!=16||!m.n.All(Uri.IsHexDigit))return;
+                if(m.k!="hi"&&m.k!="join")return;
+                string own="realtime:amon-"+address+"-"+m.n;
+                if(seats.Any(p=>p?.topic==own)){if(m.k=="join")updated=true;return;}
+                if(game!=null||Count==4){relay.Send(lobby,"no",m.n,game!=null?"playing":"full");return;}
+                if(m.k=="hi"){
+                    var k=keys.Result.ExportParameters(false);
+                    relay.Send(lobby,"key",m.n,Convert.ToBase64String(k.Exponent)+"."+Convert.ToBase64String(k.Modulus));
+                }else{
+                    byte[] secret;
+                    try{secret=keys.Result.Decrypt(Convert.FromBase64String(m.d),true);}catch(Exception){return;}
+                    if(secret.Length!=32)return;
+                    seats[Array.FindIndex(seats,1,p=>p==null)]=new Peer(relay,own,secret,true);updated=true;
+                }
+            }else if(m.n==visit&&!Met){
+                if(m.k=="no")throw new RoomException(m.d=="full"?"방이 가득 찼습니다.":"이미 게임이 시작된 방입니다.");
+                if(m.k!="key"||knock!=null)return;
+                var part=m.d.Split('.');var secret=Seal.Random(32);
+                using(var rsa=new RSACryptoServiceProvider()){
+                    rsa.ImportParameters(new RSAParameters{Exponent=Convert.FromBase64String(part[0]),Modulus=Convert.FromBase64String(part[1])});
+                    knock=Convert.ToBase64String(rsa.Encrypt(secret,true));
+                }
+                seats[0]=new Peer(relay,lobby+"-"+visit,secret,false);retry=0;
+            }
+        }
+        void Connect(Table game){
+            relay.Tick((topic,m)=>Greet(topic,m,game));
+            float now=Time.realtimeSinceStartup;
+            if(Ready){if(!hosting&&lobby!=null){relay.Leave(lobby);lobby=null;}deadline=float.MaxValue;return;}
+            if(now>deadline){
+                if(!string.IsNullOrEmpty(relay.Fault))Debug.LogWarning("A-Mon online: "+relay.Fault);
+                throw new RoomException(!relay.Joined(lobby)?"온라인 서버에 연결할 수 없습니다. 인터넷 연결이나 서버 상태를 확인하세요.":"방을 찾을 수 없습니다. 방 코드를 확인하세요.");
+            }
+            if(hosting||now<retry||!relay.Joined(lobby))return;
+            if(knock==null){relay.Send(lobby,"hi",visit,"");retry=now+2;}
+            else if(relay.Joined(seats[0].topic)){relay.Send(lobby,"join",visit,knock);retry=now+2;}
         }
         public void Send(State view,string cmd,int amount){
             seats[0]?.Write(view.round+" "+(int)view.step+" "+view.revision+" "+cmd+" "+amount);
@@ -75,17 +154,13 @@ namespace AMon
             }
         }
         void Drop(int i,Table game){
-            seats[i]?.socket.Close();seats[i]=null;updated=true;
+            seats[i]?.Close();seats[i]=null;updated=true;
             if(game!=null)game.s.players[i].bot=true;
         }
         public void Tick(Table game,Action<Packet> receive){
+            Connect(game);
             if(!Host){
-                if(connecting!=null){
-                    if(Time.realtimeSinceStartup>deadline)throw new TimeoutException();
-                    if(!connecting.IsCompleted)return;
-                    connecting.GetAwaiter().GetResult();seats[0]=new Peer(pending);connecting=null;
-                }
-                seats[0].Read(line=>{
+                seats[0]?.Read(line=>{
                     var m=JsonUtility.FromJson<Packet>(line);
                     if(m==null||m.id<1||m.id>3||m.rules==null)throw new FormatException();
                     if(!m.playing)m.view=null;
@@ -94,11 +169,6 @@ namespace AMon
                     receive(m);
                 });
                 return;
-            }
-            if(server.Pending()){
-                var socket=server.AcceptTcpClient();
-                if(Count==4||game!=null)socket.Close();
-                else{seats[Array.FindIndex(seats,1,p=>p==null)]=new Peer(socket);updated=true;}
             }
             for(int i=1;i<4;i++)if(seats[i]!=null){
                 try{
@@ -113,8 +183,9 @@ namespace AMon
             }
         }
         public void Dispose(){
-            server?.Stop();pending?.Close();
-            foreach(var p in seats)p?.socket.Close();
+            foreach(var p in seats)p?.Close();
+            relay?.Dispose();
+            keys?.ContinueWith(t=>{if(t.Status==TaskStatus.RanToCompletion)t.Result.Dispose();});
         }
     }
 }

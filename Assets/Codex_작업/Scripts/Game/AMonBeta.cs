@@ -44,8 +44,11 @@ namespace AMon
         [Range(0,1)]public float soundVolume=.32f;
         public bool useCutins=true;
         [Range(.3f,2)]public float cutinSeconds=.8f;
-        [Header("05    LAN")]
-        [Range(1024,65535)]public int port=47831;
+        [Header("05    온라인    /    Supabase")]
+        [Tooltip("Supabase 프로젝트 주소입니다. 예: https://abcd.supabase.co")]
+        public string supabaseUrl="https://vcvuyfglhjhihegfdhrl.supabase.co";
+        [Tooltip("공개용(publishable 또는 anon) 키만 넣으세요. secret, service_role 키는 넣지 않습니다.")]
+        public string supabaseKey="sb_publishable_WOkt3ChaB_xZDn75ZXs2eQ_wDgDWhZt";
         [Header("06    렌더링")]
         public Shader surface;
         public Camera tableCamera;
@@ -92,13 +95,15 @@ namespace AMon
             room?.Dispose();room=null;game=null;state=null;me=joined=0;notice=message;cut=-1;
             live=stakes;ui.Reset();
         }
-        public void Connect(string ip){
+        // Null opens a room; a code joins one.
+        public void Online(string code){
             Back();
             try{
                 room=new Room();
-                if(ip==null){room.Open(port);joined=1;}
-                else room.Join(ip,port);
-            }catch(Exception){Back("연결할 수 없습니다. IPv4 주소와 포트를 확인하세요.");}
+                if(code==null)room.Open(supabaseUrl,supabaseKey);
+                else room.Join(supabaseUrl,supabaseKey,code);
+            }catch(RoomException e){Back(e.Message);}
+            catch(Exception){Back("온라인 서버에 연결할 수 없습니다.");}
         }
         public void Begin(){
             if(!Host)return;
@@ -147,10 +152,11 @@ namespace AMon
             try{
                 room?.Tick(game,m=>{me=m.id;joined=m.count;live=m.rules;Show(m.view);});
                 if(room!=null&&room.Host){
-                    joined=room.Count;
+                    joined=room.Ready?room.Count:0;
                     if(room.updated)Sync();
                 }
-            }catch(Exception){Back("방 연결이 종료되었습니다. 방 주소와 인원을 확인하세요.");}
+            }catch(RoomException e){Back(e.Message);}
+            catch(Exception){Back("방 연결이 종료되었습니다. 방장이 나갔거나 인터넷이 끊겼습니다.");}
             if(game!=null&&Time.unscaledTime>=next&&(state.step!=Step.Result||state.picking&&ui.BotMayPick)){
                 for(int i=1;i<4;i++)if(state.players[i].bot&&state.Waiting(i)){
                     game.Bot(i);Sync();break;

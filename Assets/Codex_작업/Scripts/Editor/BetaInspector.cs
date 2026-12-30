@@ -89,7 +89,7 @@ namespace AMon.Editor
             GUILayout.Label(v3?"A-MON     /     BETA   03-1":v2?"A-MON     /     BETA   0.2":"A-MON     /     BETA   0.1",EditorStyles.boldLabel);
             if(v3)EditorGUILayout.HelpBox("Comic Stage에서 분배·좌석·대결·판정 연출을, Table Skin에서 맵과 칩을 조절합니다.",MessageType.None);
             else if(v2)EditorGUILayout.HelpBox("새 맵, 홀, 소매, 장갑, 칩, 좌석 색상은 Table Skin에서 편집합니다. 이전 맵과 홀은 beta01용입니다.",MessageType.None);
-            EditorGUILayout.HelpBox("저장할 값은 재생을 멈춘 뒤 수정하세요. LAN에서는 방장의 규칙을 적용합니다.",MessageType.Info);
+            EditorGUILayout.HelpBox("저장할 값은 재생을 멈춘 뒤 수정하세요. 온라인에서는 방장의 규칙을 적용합니다.",MessageType.Info);
             if(Section(ref rules,"01    게임 규칙  ·  새 게임부터 적용")){
                 Field("stakes.startingChips","시작 칩"); Field("stakes.firstAnte","첫 앤티");
                 Field("stakes.handsPerIncrease","앤티 증가 주기 (판)");Field("stakes.anteStep","앤티 증가량");
@@ -117,7 +117,9 @@ namespace AMon.Editor
                 Images(8,"컷인","cutins",new[]{"카이 콜","바론 올인","바론 탈락"});
                 EditorGUI.indentLevel--;
             }
-            if(Section(ref net,"05    LAN"))Field("port","TCP 포트");
+            if(Section(ref net,"05    온라인  ·  Supabase")){
+                Field("supabaseUrl","Supabase 주소");Field("supabaseKey","Supabase 공개 키");
+            }
             if(Section(ref render,"06    렌더링")){Field("surface","URP 셰이더");Field("tableCamera","카메라");}
             serializedObject.ApplyModifiedProperties();
         }

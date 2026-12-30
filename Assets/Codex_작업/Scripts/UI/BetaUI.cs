@@ -25,7 +25,8 @@ namespace AMon
         readonly Dictionary<int,GUIStyle> styles=new Dictionary<int,GUIStyle>();
         int selection=-1,needed=1,gift=1;
         bool info,leave,join;
-        string ip="127.0.0.1";
+        string code="";
+        bool copied;
         float time=>Time.unscaledTime;
         float elapsed=>time-app.changed;
         bool modal=>info||leave;
@@ -165,19 +166,24 @@ namespace AMon
             if(app.room!=null){
                 bool host=app.Host;
                 Label(90,472,560,50,app.joined==0?"연결 중…":(host?"내 방":"참가 완료")+"     "+app.joined+" / 4",27,gold,true);
-                Label(10,527,720,44,host?app.room.address+"     TCP "+app.port:"방장이 시작할 때까지 기다려 주세요",19,ivory);
-                if(host&&Button(137,590,466,64,app.joined==4?"게임 시작":"남은 자리 AI로 시작",true)){app.Begin();return;}
+                if(host){
+                    Label(10,520,720,56,app.joined==0?"":"방 코드    "+app.room.address,34,ivory,true);
+                    if(app.joined>0&&Button(137,745,466,46,copied?"복사했습니다":"방 코드 복사",false,true,false,null,18)){
+                        GUIUtility.systemCopyBuffer=app.room.address;copied=true;
+                    }
+                }else Label(10,527,720,44,"방장이 시작할 때까지 기다려 주세요",19,ivory);
+                if(host&&Button(137,590,466,64,app.joined==4?"게임 시작":"남은 자리 AI로 시작",true,app.joined>0)){app.Begin();return;}
                 if(Button(137,673,466,55,"돌아가기"))app.Back();
             }else if(join){
-                Label(130,459,480,40,"방장의 IPv4 주소   /   포트 "+app.port,20,ivory,true);
+                Label(130,459,480,40,"방장에게 받은 방 코드 6자리",20,ivory,true);
                 var style=new GUIStyle(GUI.skin.textField){fontSize=26,font=font,alignment=TextAnchor.MiddleCenter};
-                ip=GUI.TextField(new Rect(137,515,466,60),ip,15,style);
-                if(Button(137,596,466,63,"방 참가",true)){app.Connect(ip);return;}
+                code=GUI.TextField(new Rect(137,515,466,60),code,8,style).Trim().ToUpperInvariant();
+                if(Button(137,596,466,63,"방 참가",true)){app.Online(code);return;}
                 if(Button(137,674,466,55,"돌아가기"))join=false;
             }else{
                 if(Button(137,475,466,74,"혼자 플레이     ·     AI  3명",true)){app.Begin();return;}
-                if(Button(137,568,224,61,"LAN 방 만들기")){app.Connect(null);return;}
-                if(Button(379,568,224,61,"LAN 참가")){join=true;app.notice="";}
+                if(Button(137,568,224,61,"온라인 방 만들기")){copied=false;app.Online(null);return;}
+                if(Button(379,568,224,61,"온라인 참가")){join=true;app.notice="";}
                 if(Button(137,648,466,58,"게임 방법"))info=true;
             }
             Label(15,750,710,43,app.notice,18,rose);
